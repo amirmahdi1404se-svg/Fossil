@@ -1,0 +1,1864 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>آزمایشگاه سه‌بعدی سنگواره‌سازی Pro | درس ۷ علوم نهم</title>
+
+    <!-- فونت فارسی وزیرمتن -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Three.js r128 & OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <style>
+        :root {
+            --bg-deep: #070b14;
+            --bg-navy: #0f172a;
+            --glass-bg: rgba(11, 17, 30, 0.76);
+            --glass-strong: rgba(8, 13, 24, 0.90);
+            --glass-border: rgba(255, 255, 255, 0.12);
+            --gold: #f59e0b;
+            --gold-light: #fbbf24;
+            --cyan: #38bdf8;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Vazirmatn', sans-serif;
+            background: radial-gradient(circle at 48% 22%, #152238 0%, #070b14 78%);
+            color: #f8fafc;
+            user-select: none;
+        }
+
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        canvas#three-canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+            outline: none;
+        }
+
+        /* Dark Liquid Glass */
+        .liquid-glass {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 14px 42px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+            transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease, border-color 0.2s ease;
+        }
+
+        .liquid-glass-strong {
+            background: var(--glass-strong);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            box-shadow: 0 22px 60px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+        }
+
+        .glass-btn {
+            background: rgba(30, 41, 59, 0.62);
+            border: 1px solid rgba(255, 255, 255, 0.11);
+            transition: all 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+            cursor: pointer;
+        }
+        .glass-btn:hover {
+            background: rgba(51, 65, 85, 0.84);
+            border-color: rgba(255, 255, 255, 0.24);
+            transform: translateY(-1px);
+        }
+        .glass-btn:active {
+            transform: scale(0.97);
+        }
+
+        .tab-active {
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0.32), rgba(180, 83, 9, 0.28)) !important;
+            border-color: rgba(251, 191, 36, 0.62) !important;
+            color: #fef3c7 !important;
+            box-shadow: 0 4px 18px rgba(245, 158, 11, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+        }
+
+        .opt-gold {
+            background: rgba(245, 158, 11, 0.24) !important;
+            border-color: rgba(251, 191, 36, 0.62) !important;
+            color: #fef3c7 !important;
+            box-shadow: 0 0 16px rgba(245, 158, 11, 0.2);
+        }
+
+        .opt-cyan {
+            background: rgba(56, 189, 248, 0.22) !important;
+            border-color: rgba(56, 189, 248, 0.62) !important;
+            color: #e0f2fe !important;
+            box-shadow: 0 0 16px rgba(56, 189, 248, 0.2);
+        }
+
+        /* اسلایدر مدرن */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 6px;
+            border-radius: 999px;
+            background: rgba(148, 163, 184, 0.25);
+            outline: none;
+            cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #fde68a, #d97706);
+            border: 2px solid #fffbeb;
+            box-shadow: 0 2px 10px rgba(245, 158, 11, 0.55);
+            transition: transform 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.16);
+        }
+
+        /* اسکرول‌بار تمیز */
+        .custom-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+        .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.32); border-radius: 999px; }
+
+        /* جمع شدن پنل سمت راست برای نمای وسیع‌تر سه‌بعدی */
+        .right-panel-collapsed {
+            transform: translateX(calc(100% + 24px)) !important;
+            opacity: 0 !important;
+            pointer-events: none !important;
+        }
+
+        /* حالت ارائه کلاسی */
+        body.presenter-active .main-hud {
+            opacity: 0 !important;
+            pointer-events: none !important;
+            transform: translateY(10px) scale(0.98) !important;
+        }
+
+        /* نشانگر لیزری مجازی */
+        #laser-dot {
+            position: fixed;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #ffffff 0%, #ff2424 38%, rgba(255, 0, 0, 0) 74%);
+            box-shadow: 0 0 18px 4px rgba(255, 30, 30, 0.9), 0 0 36px 8px rgba(255, 0, 0, 0.45);
+            pointer-events: none;
+            z-index: 9999;
+            transform: translate(-50%, -50%);
+            display: none;
+        }
+        body.laser-on, body.laser-on * {
+            cursor: none !important;
+        }
+
+        #confetti-canvas {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 95;
+        }
+
+        @keyframes popIn {
+            from { opacity: 0; transform: scale(0.95) translateY(8px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .animate-pop {
+            animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- بوم سه‌بعدی اصلی -->
+    <div id="canvas-container"></div>
+    <!-- بوم کنفتی جشن نمره ۲۰ -->
+    <canvas id="confetti-canvas"></canvas>
+    <!-- نشانگر لیزری کلاسی -->
+    <div id="laser-dot"></div>
+    <!-- ورودی مخفی بارگذاری عکس از گالری -->
+    <input type="file" id="galleryFileInput" accept="image/*" class="hidden">
+
+    <!-- ================= نوار ناوبری شناور بالا (Top Navbar) ================= -->
+    <header class="main-hud fixed top-3 left-3 right-3 z-30 flex items-center justify-between gap-2 pointer-events-none">
+        <!-- برند و عنوان -->
+        <div class="liquid-glass pointer-events-auto rounded-2xl px-3 py-1.5 flex items-center gap-2.5 shrink-0">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-amber-700 border border-amber-200/40 flex items-center justify-center text-lg shadow-lg">
+                🪨
+            </div>
+            <div class="leading-tight">
+                <h1 class="text-xs sm:text-sm font-black text-white tracking-tight">آزمایشگاه سه‌بعدی سنگواره‌سازی <span class="text-amber-400">Pro</span></h1>
+                <p class="text-[10px] text-slate-300">علوم نهم • درس ۷: آثاری از گذشته زمین</p>
+            </div>
+        </div>
+
+        <!-- ۴ تب اصلی -->
+        <nav class="liquid-glass pointer-events-auto rounded-2xl p-1 flex items-center gap-1 overflow-x-auto custom-scroll">
+            <button data-tab="sim" class="nav-tab px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold border border-transparent text-slate-300 hover:text-white whitespace-nowrap flex items-center gap-1.5">
+                <span>🧪</span><span>شبیه‌ساز فسیل‌شدن</span>
+            </button>
+            <button data-tab="museum" class="nav-tab tab-active px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold border border-transparent whitespace-nowrap flex items-center gap-1.5">
+                <span>🏛️</span><span>موزه سه‌بعدی</span>
+            </button>
+            <button data-tab="strata" class="nav-tab px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold border border-transparent text-slate-300 hover:text-white whitespace-nowrap flex items-center gap-1.5">
+                <span>🌍</span><span>لایه‌های زمین</span>
+            </button>
+            <button data-tab="quiz" class="nav-tab px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold border border-transparent text-slate-300 hover:text-white whitespace-nowrap flex items-center gap-1.5">
+                <span>🏆</span><span>آزمون ۲۰</span>
+            </button>
+        </nav>
+
+        <!-- دکمه‌های عملیاتی (ارائه، لیزر، تمام‌صفحه) -->
+        <div class="pointer-events-auto flex items-center gap-1.5 shrink-0">
+            <button id="btnPresenterMode" class="liquid-glass glass-btn rounded-2xl px-3 py-2 text-xs font-bold text-amber-200 border-amber-400/35 flex items-center gap-1.5" title="ارائه کلاسی ۶ اسلایدی">
+                <span>📽️</span><span class="hidden md:inline">ارائه کلاسی</span>
+            </button>
+            <button id="btnLaserToggle" class="liquid-glass glass-btn rounded-2xl px-2.5 py-2 text-xs font-bold text-slate-200 flex items-center gap-1" title="نشانگر لیزری مجازی">
+                <span>🔴</span><span class="hidden lg:inline">لیزر</span>
+            </button>
+            <button id="btnFullscreen" class="liquid-glass glass-btn rounded-2xl w-9 h-9 flex items-center justify-center text-sm text-slate-200" title="حالت تمام‌صفحه">
+                ⛶
+            </button>
+        </div>
+    </header>
+
+    <!-- ================= نوار ابزار عمودی سمت چپ (مخصوص حالت‌های سه‌بعدی) ================= -->
+    <div id="left3DToolbar" class="main-hud fixed top-20 left-3 z-20 flex flex-col gap-2 pointer-events-auto">
+        <div class="liquid-glass rounded-2xl p-1.5 flex flex-col gap-1 w-28">
+            <span class="text-[10px] text-amber-300/90 text-center font-bold py-0.5">💡 نورپردازی</span>
+            <button data-light="museum" class="light-btn opt-gold glass-btn rounded-xl py-1.5 text-[11px] font-bold">نور موزه</button>
+            <button data-light="sun" class="light-btn glass-btn rounded-xl py-1.5 text-[11px] font-bold text-slate-300">نور خورشید</button>
+            <button data-light="lab" class="light-btn glass-btn rounded-xl py-1.5 text-[11px] font-bold text-slate-300">آزمایشگاهی</button>
+        </div>
+        <button id="btnAutoRotate" class="liquid-glass glass-btn opt-cyan rounded-2xl px-3 py-2 text-[11px] font-bold flex items-center justify-center gap-1.5 w-28">
+            <span>🔄</span><span>چرخش</span>
+        </button>
+        <button id="btnLaserScan" class="liquid-glass glass-btn rounded-2xl px-3 py-2 text-[11px] font-bold text-slate-200 flex items-center justify-center gap-1.5 w-28">
+            <span>🩻</span><span>اسکن لیزری</span>
+        </button>
+        <button id="btnResetCam" class="liquid-glass glass-btn rounded-2xl px-3 py-2 text-[11px] font-bold text-slate-200 flex items-center justify-center gap-1.5 w-28">
+            <span>🎯</span><span>دوربین</span>
+        </button>
+    </div>
+
+    <!-- دکمه باز/بسته کردن پنل سمت راست -->
+    <button id="btnToggleRightPanel" class="main-hud fixed top-20 right-3 z-30 liquid-glass glass-btn rounded-xl px-2.5 py-1.5 text-[11px] font-bold text-amber-200 hidden items-center gap-1">
+        <span>◀</span><span>نمایش پنل</span>
+    </button>
+
+    <!-- ================= حالت ۱: شبیه‌ساز شرایط فسیل‌شدن ================= -->
+    <section id="sec-sim" class="main-hud fixed inset-0 z-20 pointer-events-none hidden">
+        <!-- پنل کنترل سمت راست -->
+        <aside class="right-panel pointer-events-auto fixed top-20 right-3 bottom-4 w-[330px] sm:w-[355px] liquid-glass rounded-3xl p-4 pb-6 flex flex-col gap-3 overflow-y-auto custom-scroll">
+            <div class="flex items-center justify-between border-b border-white/10 pb-2">
+                <div>
+                    <h2 class="text-sm font-black text-white">🧪 شبیه‌ساز شرایط فسیل‌شدن</h2>
+                    <p class="text-[10px] text-slate-400">متغیرها را تنظیم کن و ۵۰ میلیون سال را ببین</p>
+                </div>
+                <button class="collapse-panel-btn glass-btn w-7 h-7 rounded-lg text-xs text-slate-300" title="مخفی کردن پنل">✕</button>
+            </div>
+
+            <!-- تله‌متری احتمال تشکیل -->
+            <div class="bg-slate-950/70 border border-white/10 rounded-2xl p-3">
+                <div class="flex items-center justify-between mb-1.5">
+                    <span class="text-xs font-bold text-slate-300">احتمال تشکیل سنگواره:</span>
+                    <span id="simChanceNum" class="text-base font-black text-emerald-400">94%</span>
+                </div>
+                <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden mb-2">
+                    <div id="simChanceBar" class="h-full bg-gradient-to-r from-cyan-400 to-emerald-400 transition-all duration-300" style="width: 94%"></div>
+                </div>
+                <div id="simResultTitle" class="text-xs font-extrabold text-amber-300 mb-1">تشکیل موفق سنگواره در سنگ رسوبی</div>
+                <p id="simResultDesc" class="text-[11px] text-slate-300 leading-relaxed">
+                    داشتن بخش سخت، دفن سریع زیر رسوبات و اکسیژن کم باعث جانشینی مواد معدنی و تشکیل سنگواره سالم می‌شود.
+                </p>
+            </div>
+
+            <!-- اسلایدر سرعت رسوب‌گذاری -->
+            <div>
+                <div class="flex justify-between text-xs mb-1">
+                    <span class="font-bold text-slate-200">سرعت رسوب‌گذاری و دفن:</span>
+                    <span id="lblSedSpeed" class="text-amber-300 font-bold">85%</span>
+                </div>
+                <input type="range" id="rngSedSpeed" min="0" max="100" value="85">
+            </div>
+
+            <!-- اسلایدر میزان اکسیژن -->
+            <div>
+                <div class="flex justify-between text-xs mb-1">
+                    <span class="font-bold text-slate-200">میزان اکسیژن و تجزیه‌کننده‌ها:</span>
+                    <span id="lblOxygen" class="text-cyan-300 font-bold">15%</span>
+                </div>
+                <input type="range" id="rngOxygen" min="0" max="100" value="15">
+            </div>
+
+            <!-- نوع سنگ محیط -->
+            <div>
+                <div class="text-xs font-bold text-slate-200 mb-1.5">نوع سنگ محیط:</div>
+                <div class="grid grid-cols-3 gap-1.5">
+                    <button data-rock="sedimentary" class="sim-rock-btn opt-cyan glass-btn rounded-xl py-2 text-[11px] font-bold">🌊 رسوبی</button>
+                    <button data-rock="igneous" class="sim-rock-btn glass-btn rounded-xl py-2 text-[11px] font-bold text-slate-300">🌋 آذرین</button>
+                    <button data-rock="metamorphic" class="sim-rock-btn glass-btn rounded-xl py-2 text-[11px] font-bold text-slate-300">🪨 دگرگونی</button>
+                </div>
+            </div>
+
+            <!-- ساختار بدن جاندار -->
+            <div>
+                <div class="text-xs font-bold text-slate-200 mb-1.5">ساختار بدن جاندار:</div>
+                <div class="grid grid-cols-2 gap-1.5">
+                    <button data-body="hard" class="sim-body-btn opt-gold glass-btn rounded-xl py-2 px-2 text-[11px] font-bold">🐚 دارای بخش سخت</button>
+                    <button data-body="soft" class="sim-body-btn glass-btn rounded-xl py-2 px-2 text-[11px] font-bold text-slate-300">🪼 فاقد بخش سخت</button>
+                </div>
+            </div>
+
+            <!-- دکمه شروع شبیه‌سازی ۵۰ میلیون ساله -->
+            <div class="pt-1 space-y-2">
+                <button id="btnRunSim" class="w-full py-2.5 rounded-2xl font-extrabold text-xs sm:text-sm bg-gradient-to-r from-amber-400 to-amber-600 text-slate-950 shadow-lg hover:brightness-110 transition">
+                    ▶ شروع شبیه‌سازی ۵۰ میلیون ساله
+                </button>
+                <div class="bg-slate-950/60 border border-white/10 rounded-xl p-2.5">
+                    <div class="flex justify-between text-[11px] mb-1">
+                        <span id="simStageLabel" class="font-bold text-amber-200">آماده شروع...</span>
+                        <span class="font-mono font-bold text-cyan-300"><span id="simYearVal">0</span> میلیون سال</span>
+                    </div>
+                    <input type="range" id="simScrubber" min="0" max="100" step="0.5" value="0">
+                </div>
+            </div>
+        </aside>
+    </section>
+
+    <!-- ================= حالت ۲: موزه سه‌بعدی و مقایسه واقعی ================= -->
+    <section id="sec-museum" class="main-hud fixed inset-0 z-20 pointer-events-none">
+        <!-- پنل اطلاعات و مقایسه واقعی سمت راست -->
+        <aside class="right-panel pointer-events-auto fixed top-20 right-3 bottom-4 w-[335px] sm:w-[365px] liquid-glass rounded-3xl p-4 pb-6 flex flex-col gap-3 overflow-y-auto custom-scroll">
+            <div class="flex items-start justify-between gap-2 border-b border-white/10 pb-2.5">
+                <div>
+                    <div class="flex items-center gap-1.5 mb-1">
+                        <span id="musCat" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/35">سنگواره راهنما</span>
+                        <span id="musEra" class="text-[10px] font-bold text-cyan-300">دوران مزوزوئیک</span>
+                    </div>
+                    <h2 id="musTitle" class="text-base font-black text-white leading-snug">سنگواره آمونیت</h2>
+                    <p id="musSub" class="text-[11px] text-slate-400">قالب داخلی و سنگواره راهنما</p>
+                </div>
+                <button class="collapse-panel-btn glass-btn w-7 h-7 rounded-lg text-xs text-slate-300 shrink-0" title="مخفی کردن پنل">✕</button>
+            </div>
+
+            <!-- کارت مقایسه با نمونه واقعی طبیعت (رندر فوتورئالیستیک + آپلود گالری) -->
+            <div class="bg-slate-950/75 border border-amber-400/30 rounded-2xl p-2.5">
+                <div class="flex items-center justify-between text-[11px] font-bold text-amber-200 mb-2">
+                    <span>📸 مقایسه با نمونه واقعی طبیعت</span>
+                    <button id="btnUploadGallery" class="text-[10px] bg-amber-500/20 hover:bg-amber-500/35 text-amber-200 border border-amber-400/40 px-2 py-0.5 rounded-lg transition">
+                        📁 بارگذاری از گالری
+                    </button>
+                </div>
+
+                <div id="musPhotoWrap" class="relative rounded-xl overflow-hidden cursor-zoom-in group border border-white/10 bg-slate-900 aspect-[16/10]">
+                    <img id="musRealPhoto" src="" alt="نمونه واقعی سنگواره" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent flex items-end justify-between p-2">
+                        <span id="musPhotoCaption" class="text-[10px] font-bold text-slate-100">نمونه واقعی طبیعت</span>
+                        <span class="bg-black/65 backdrop-blur px-2 py-0.5 rounded-lg text-[10px] text-amber-300 font-bold">🔍 بزرگنمایی</span>
+                    </div>
+                </div>
+
+                <div id="customPhotoBar" class="hidden mt-1.5 flex items-center justify-between text-[10px] text-emerald-300">
+                    <span>✅ عکس گالری شما ذخیره شد</span>
+                    <button id="btnResetPhoto" class="text-rose-300 hover:underline">بازگشت به عکس پیش‌فرض</button>
+                </div>
+            </div>
+
+            <!-- کارت‌های علمی مرتب -->
+            <div class="space-y-2 text-xs leading-relaxed">
+                <div class="bg-white/5 border border-white/10 rounded-2xl p-3">
+                    <div class="text-amber-300 font-bold mb-1">⚙️ نحوه تشکیل:</div>
+                    <p id="musFormation" class="text-slate-200"></p>
+                </div>
+                <div class="bg-cyan-500/10 border border-cyan-400/25 rounded-2xl p-3">
+                    <div class="text-cyan-300 font-bold mb-1">🌊 محیط و دوران تشکیل:</div>
+                    <p id="musEnv" class="text-slate-200"></p>
+                </div>
+                <div class="bg-amber-500/15 border border-amber-400/35 rounded-2xl p-3">
+                    <div class="text-amber-200 font-extrabold mb-1">📌 نکته طلایی امتحان علوم نهم:</div>
+                    <p id="musExam" class="text-amber-50 font-medium"></p>
+                </div>
+            </div>
+        </aside>
+
+        <!-- داک انتخاب ۴ سنگواره (پایین صفحه با فاصله ایمن ۲۸ پیکسل) -->
+        <div class="pointer-events-auto fixed bottom-7 left-3 right-3 sm:right-[380px] flex justify-center">
+            <div class="liquid-glass-strong rounded-2xl p-1.5 flex items-center gap-1.5 overflow-x-auto max-w-full custom-scroll">
+                <button data-spec="ammonite" class="spec-btn opt-gold glass-btn rounded-xl px-3.5 py-2 text-xs font-bold whitespace-nowrap flex items-center gap-1.5">
+                    <span>🐚</span><span>آمونیت</span>
+                </button>
+                <button data-spec="amber" class="spec-btn glass-btn rounded-xl px-3.5 py-2 text-xs font-bold text-slate-300 whitespace-nowrap flex items-center gap-1.5">
+                    <span>🦟</span><span>حشره در کهربا</span>
+                </button>
+                <button data-spec="trilobite" class="spec-btn glass-btn rounded-xl px-3.5 py-2 text-xs font-bold text-slate-300 whitespace-nowrap flex items-center gap-1.5">
+                    <span>🪲</span><span>تریلوبیت</span>
+                </button>
+                <button data-spec="footprint" class="spec-btn glass-btn rounded-xl px-3.5 py-2 text-xs font-bold text-slate-300 whitespace-nowrap flex items-center gap-1.5">
+                    <span>🦖</span><span>ردپای دایناسور</span>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= حالت ۳: لایه‌های زمین و سن نسبی ================= -->
+    <section id="sec-strata" class="main-hud fixed inset-0 z-20 pointer-events-none hidden">
+        <aside class="right-panel pointer-events-auto fixed top-20 right-3 bottom-4 w-[335px] sm:w-[365px] liquid-glass rounded-3xl p-4 pb-6 flex flex-col gap-3 overflow-y-auto custom-scroll">
+            <div class="flex items-center justify-between border-b border-white/10 pb-2">
+                <div>
+                    <h2 class="text-sm font-black text-white">🌍 لایه‌های زمین و سن نسبی</h2>
+                    <p class="text-[10px] text-slate-400">قانون روی‌هم‌افتادگی و قانون قطع‌کنندگی</p>
+                </div>
+                <button class="collapse-panel-btn glass-btn w-7 h-7 rounded-lg text-xs text-slate-300">✕</button>
+            </div>
+
+            <!-- اسلایدر نمای انفجاری -->
+            <div class="bg-slate-950/70 border border-white/10 rounded-2xl p-3">
+                <div class="flex justify-between text-xs mb-1.5">
+                    <span class="font-bold text-amber-300">💥 نمای انفجاری لایه‌ها (Exploded View)</span>
+                    <span id="lblExplode" class="font-mono text-cyan-300 font-bold">0%</span>
+                </div>
+                <input type="range" id="rngExplode" min="0" max="100" value="0">
+            </div>
+
+            <!-- انتخاب لایه‌ها برای بررسی -->
+            <div class="space-y-1.5">
+                <button data-layer="cenozoic" class="strata-btn opt-gold glass-btn w-full text-right rounded-xl p-2 flex items-center justify-between text-xs font-bold">
+                    <span>🟢 لایه ۱: دوران سنوزوئیک</span>
+                    <span class="text-[10px] text-amber-300">جوان‌ترین رسوبی</span>
+                </button>
+                <button data-layer="mesozoic" class="strata-btn glass-btn w-full text-right rounded-xl p-2 flex items-center justify-between text-xs font-bold text-slate-300">
+                    <span>🔵 لایه ۲: دوران مزوزوئیک (آمونیت)</span>
+                    <span class="text-[10px] text-cyan-300">میانی</span>
+                </button>
+                <button data-layer="paleozoic" class="strata-btn glass-btn w-full text-right rounded-xl p-2 flex items-center justify-between text-xs font-bold text-slate-300">
+                    <span>🟣 لایه ۳: دوران پالئوزوئیک (تریلوبیت)</span>
+                    <span class="text-[10px] text-purple-300">قدیمی‌ترین</span>
+                </button>
+                <button data-layer="dyke" class="strata-btn glass-btn w-full text-right rounded-xl p-2 flex items-center justify-between text-xs font-bold text-orange-200 border-orange-400/30">
+                    <span>🌋 رگه آذرین نفوذی</span>
+                    <span class="text-[10px] text-orange-400">جوان‌تر از لایه‌ها</span>
+                </button>
+                <button data-layer="fault" class="strata-btn glass-btn w-full text-right rounded-xl p-2 flex items-center justify-between text-xs font-bold text-rose-200 border-rose-400/30">
+                    <span>⚡ خط گسل</span>
+                    <span class="text-[10px] text-rose-400">شکستگی</span>
+                </button>
+            </div>
+
+            <!-- توضیح لایه -->
+            <div class="bg-white/5 border border-white/10 rounded-2xl p-3 text-xs leading-relaxed">
+                <div id="strataInfoTitle" class="font-extrabold text-amber-300 mb-1">لایه ۱: دوران سنوزوئیک</div>
+                <p id="strataInfoText" class="text-slate-200">طبق قانون روی‌هم‌افتادگی، بالاترین لایه رسوبی دست‌نخورده از لایه‌های زیرین جوان‌تر است.</p>
+            </div>
+
+            <!-- چالش سریع تعیین سن نسبی -->
+            <div class="bg-slate-950/75 border border-cyan-400/30 rounded-2xl p-3">
+                <div class="flex items-center justify-between mb-1.5">
+                    <span class="text-xs font-extrabold text-cyan-300">🧩 چالش سریع: از قدیمی‌ترین به جدیدترین بچین!</span>
+                    <button id="btnResetOrder" class="text-[10px] text-slate-400 hover:text-white">پاک کردن</button>
+                </div>
+                <div id="orderButtons" class="flex flex-wrap gap-1.5 mb-2">
+                    <button data-ev="paleo" class="order-ev-btn glass-btn px-2.5 py-1 rounded-lg text-[11px] font-bold text-purple-200">لایه پالئوزوئیک</button>
+                    <button data-ev="meso" class="order-ev-btn glass-btn px-2.5 py-1 rounded-lg text-[11px] font-bold text-cyan-200">لایه مزوزوئیک</button>
+                    <button data-ev="ceno" class="order-ev-btn glass-btn px-2.5 py-1 rounded-lg text-[11px] font-bold text-amber-200">لایه سنوزوئیک</button>
+                    <button data-ev="dyke" class="order-ev-btn glass-btn px-2.5 py-1 rounded-lg text-[11px] font-bold text-orange-300">رگه آذرین</button>
+                </div>
+                <div id="orderResult" class="text-[11px] text-slate-300 min-h-[24px] bg-white/5 rounded-lg p-2">
+                    روی رویدادها به ترتیب زمانی کلیک کن...
+                </div>
+            </div>
+        </aside>
+    </section>
+
+    <!-- ================= حالت ۴: آزمون ۲۰ کلاسی (۸ سؤال) ================= -->
+    <section id="sec-quiz" class="main-hud fixed inset-0 z-20 hidden items-center justify-center p-4 pt-20 overflow-y-auto">
+        <div class="liquid-glass-strong rounded-3xl max-w-2xl w-full p-5 sm:p-6 border-amber-400/30 animate-pop my-auto">
+            <div id="quizBody">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-base sm:text-lg font-black text-amber-300 flex items-center gap-2">🏆 آزمون ۲۰ کلاسی — درس ۷ علوم نهم</h2>
+                    <span id="quizScoreText" class="text-xs sm:text-sm font-black text-emerald-400 bg-emerald-500/15 border border-emerald-400/30 px-3 py-1 rounded-full">امتیاز: ۰ از ۸</span>
+                </div>
+                <div class="flex justify-between text-xs text-slate-400 mb-1.5">
+                    <span id="quizProgText">سؤال ۱ از ۸</span>
+                    <span id="quizTopicTag" class="text-cyan-300 font-semibold">شرایط سنگواره‌سازی</span>
+                </div>
+                <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden mb-4">
+                    <div id="quizProgBar" class="h-full bg-gradient-to-r from-amber-400 to-cyan-400 transition-all duration-300" style="width: 12.5%"></div>
+                </div>
+
+                <h3 id="quizQText" class="text-sm sm:text-base font-bold text-white leading-relaxed mb-4"></h3>
+                <div id="quizOpts" class="grid grid-cols-1 gap-2"></div>
+                <div id="quizFb" class="mt-4 hidden p-3.5 rounded-2xl text-xs sm:text-sm font-semibold leading-relaxed"></div>
+                <button id="btnQuizNext" class="mt-4 w-full py-3 rounded-2xl font-extrabold text-sm bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 hidden shadow-lg">
+                    سؤال بعدی ←
+                </button>
+            </div>
+
+            <!-- گواهینامه نمره ۲۰ -->
+            <div id="quizResult" class="hidden text-center py-4">
+                <div class="inline-block px-4 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-extrabold mb-3">
+                    گواهینامه علمی علوم تجربی پایه نهم
+                </div>
+                <div id="quizResIcon" class="text-6xl mb-2">🏆</div>
+                <h3 id="quizResTitle" class="text-2xl font-black text-amber-300 mb-2">نمره ۲۰ از ۲۰ • زمین‌شناس برتر!</h3>
+                <p id="quizResDesc" class="text-sm text-slate-200 mb-6 max-w-md mx-auto leading-relaxed"></p>
+                <div class="flex gap-3 justify-center">
+                    <button id="btnQuizRetry" class="glass-btn px-5 py-2.5 rounded-xl text-sm font-bold text-cyan-300">آزمون مجدد 🔄</button>
+                    <button id="btnQuizBackMuseum" class="px-5 py-2.5 rounded-xl text-sm font-extrabold bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950">بازگشت به موزه سه‌بعدی</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= حالت ارائه کلاسی (۶ اسلاید همگام با صحنه سه‌بعدی) ================= -->
+    <div id="presenterOverlay" class="fixed inset-0 z-40 pointer-events-none hidden flex-col justify-between p-4 sm:p-5">
+        <div class="pointer-events-auto flex items-center justify-between gap-2">
+            <div class="liquid-glass-strong rounded-2xl px-4 py-2 flex items-center gap-3">
+                <span class="text-amber-400 font-black text-xs sm:text-sm">📽️ ارائه کلاسی علوم نهم — درس ۷</span>
+                <span id="presSlideCounter" class="text-xs font-bold bg-amber-500/20 text-amber-200 px-2.5 py-0.5 rounded-full border border-amber-400/35">اسلاید ۱ از ۶</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <button id="btnPresLaser" class="liquid-glass-strong glass-btn rounded-xl px-3 py-2 text-xs font-bold text-rose-300 flex items-center gap-1.5">
+                    <span>🔴</span><span>نشانگر لیزری</span>
+                </button>
+                <button id="btnExitPresenter" class="liquid-glass-strong glass-btn rounded-xl px-3.5 py-2 text-xs font-bold text-slate-200">
+                    ✕ خروج (Esc)
+                </button>
+            </div>
+        </div>
+
+        <div class="pointer-events-auto max-w-4xl w-full mx-auto liquid-glass-strong rounded-3xl p-4 sm:p-5 border-amber-400/35 animate-pop">
+            <div class="flex flex-col md:flex-row items-start md:items-center gap-4">
+                <div class="flex-1">
+                    <h2 id="presTitle" class="text-base sm:text-xl font-black text-amber-300 mb-2">عنوان اسلاید</h2>
+                    <div id="presBullets" class="space-y-1.5 text-xs sm:text-sm text-slate-100 leading-relaxed"></div>
+                </div>
+                <div id="presPhotos" class="flex items-center gap-2 shrink-0 overflow-x-auto max-w-full"></div>
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-white/10 flex items-center justify-between gap-3">
+                <button id="btnPresPrev" class="glass-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-200">→ قبلی</button>
+                <div id="presDots" class="flex items-center gap-1.5"></div>
+                <button id="btnPresNext" class="px-5 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 shadow-lg">بعدی ←</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= مودال بزرگنمایی عکس واقعی (Lightbox) ================= -->
+    <div id="lightboxModal" class="fixed inset-0 z-50 bg-black/90 backdrop-blur-md hidden items-center justify-center p-4">
+        <div class="relative max-w-4xl w-full flex flex-col items-center animate-pop">
+            <button id="btnCloseLightbox" class="absolute -top-11 left-0 glass-btn px-4 py-1.5 rounded-xl text-xs font-bold text-white">✕ بستن</button>
+            <img id="lightboxImg" src="" alt="نمای بزرگ سنگواره واقعی" class="max-h-[76vh] max-w-full rounded-2xl border border-amber-400/35 shadow-2xl object-contain bg-slate-950">
+            <div id="lightboxCaption" class="mt-3 text-xs sm:text-sm font-bold text-amber-200 text-center bg-slate-900/90 px-5 py-2.5 rounded-xl border border-white/10"></div>
+        </div>
+    </div>
+
+    <script>
+        /* ==========================================================================
+           ۱. موتور رندر فوتورئالیستیک عکس‌های واقعی طبیعت (Canvas2D High-Res)
+           تضمین ۱۰۰٪ نمایش عکس باکیفیت و بدون هیچ‌گونه عکس شکسته یا ??????
+           ========================================================================== */
+        const REAL_PHOTOS = {};
+
+        function generateProceduralPhotos() {
+            // ۱) عکس واقعی آمونیت (Ammonite)
+            REAL_PHOTOS.ammonite = (() => {
+                const c = document.createElement('canvas');
+                c.width = 800; c.height = 500;
+                const ctx = c.getContext('2d');
+
+                // پس‌زمینه مات موزه تاریخ طبیعی
+                const bg = ctx.createRadialGradient(400, 240, 40, 400, 250, 440);
+                bg.addColorStop(0, '#2a241d');
+                bg.addColorStop(1, '#0d0d10');
+                ctx.fillStyle = bg;
+                ctx.fillRect(0, 0, 800, 500);
+
+                // سایه نرم زیر صدف
+                ctx.fillStyle = 'rgba(0,0,0,0.65)';
+                ctx.beginPath();
+                ctx.ellipse(400, 435, 175, 24, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // رسم مارپیچ لگاریتمی دقیق با دنده‌های برجسته (Costae)
+                const cx = 400, cy = 250;
+                const steps = 160;
+                for (let i = 0; i < steps; i++) {
+                    const t = i / steps;
+                    const theta = t * Math.PI * 6.2;
+                    const r = 10 * Math.exp(0.285 * theta);
+                    if (r > 185) break;
+                    const x = cx + Math.cos(theta) * r;
+                    const y = cy + Math.sin(theta) * r;
+                    const rad = 5 + r * 0.27;
+
+                    const rib = Math.sin(i * 1.45) * 0.5 + 0.5;
+                    const grad = ctx.createRadialGradient(x - rad * 0.3, y - rad * 0.3, rad * 0.1, x, y, rad);
+                    if (rib > 0.5) {
+                        grad.addColorStop(0, '#f3ca7a');
+                        grad.addColorStop(0.55, '#b87d35');
+                        grad.addColorStop(1, '#4a2e10');
+                    } else {
+                        grad.addColorStop(0, '#cfa052');
+                        grad.addColorStop(0.55, '#8a5720');
+                        grad.addColorStop(1, '#2b1908');
+                    }
+                    ctx.fillStyle = grad;
+                    ctx.beginPath();
+                    ctx.arc(x, y, rad, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // دانه‌بندی طبیعی سنگ آهکی
+                for (let i = 0; i < 3500; i++) {
+                    ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,240,200,0.06)' : 'rgba(20,10,0,0.08)';
+                    ctx.fillRect(Math.random() * 800, Math.random() * 500, 2, 2);
+                }
+                return c.toDataURL('image/jpeg', 0.92);
+            })();
+
+            // ۲) عکس واقعی حشره در کهربا (Insect in Amber)
+            REAL_PHOTOS.amber = (() => {
+                const c = document.createElement('canvas');
+                c.width = 800; c.height = 500;
+                const ctx = c.getContext('2d');
+
+                // پس‌زمینه طلایی گرم تار
+                const bg = ctx.createRadialGradient(400, 250, 30, 400, 250, 450);
+                bg.addColorStop(0, '#422806');
+                bg.addColorStop(1, '#090704');
+                ctx.fillStyle = bg;
+                ctx.fillRect(0, 0, 800, 500);
+
+                // قطره کهربای شفاف صیقلی
+                ctx.save();
+                ctx.translate(400, 250);
+                ctx.rotate(-0.12);
+                const ambGrad = ctx.createRadialGradient(-30, -40, 20, 0, 0, 210);
+                ambGrad.addColorStop(0, '#fff099');
+                ambGrad.addColorStop(0.35, '#f59e0b');
+                ambGrad.addColorStop(0.75, '#b45309');
+                ambGrad.addColorStop(1, '#451a03');
+                ctx.fillStyle = ambGrad;
+                ctx.beginPath();
+                ctx.ellipse(0, 0, 125, 210, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // درخشش داخلی و حباب‌های ریز هوا
+                ctx.fillStyle = 'rgba(255, 248, 200, 0.35)';
+                for (let i = 0; i < 36; i++) {
+                    const bx = (Math.random() - 0.5) * 180;
+                    const by = (Math.random() - 0.5) * 320;
+                    ctx.beginPath();
+                    ctx.arc(bx, by, Math.random() * 3.5 + 1, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // رسم دقیق حشره باستانی درون کهربا
+                ctx.fillStyle = '#1f0d04';
+                ctx.strokeStyle = '#291206';
+                ctx.lineWidth = 3.5;
+                // بال‌های شفاف رگبرگ‌دار
+                ctx.fillStyle = 'rgba(255, 238, 175, 0.38)';
+                ctx.beginPath();
+                ctx.ellipse(-42, 18, 22, 78, 0.42, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.ellipse(42, 18, 22, 78, -0.42, 0, Math.PI * 2);
+                ctx.fill();
+
+                // سر، سینه و شکم بندبند
+                ctx.fillStyle = '#1a0a03';
+                ctx.beginPath(); ctx.arc(0, -68, 14, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.ellipse(0, -34, 18, 24, 0, 0, Math.PI * 2); ctx.fill();
+                for (let s = 0; s < 6; s++) {
+                    ctx.beginPath();
+                    ctx.ellipse(0, 4 + s * 16, 17 - s * 1.5, 11, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                // شاخک‌ها و ۶ پا
+                ctx.beginPath();
+                ctx.moveTo(-6, -80); ctx.quadraticCurveTo(-28, -125, -45, -145);
+                ctx.moveTo(6, -80); ctx.quadraticCurveTo(28, -125, 45, -145);
+                [-40, -24, -8].forEach((ly, idx) => {
+                    ctx.moveTo(-14, ly); ctx.lineTo(-52 - idx * 6, ly + 22); ctx.lineTo(-75, ly + 48);
+                    ctx.moveTo(14, ly); ctx.lineTo(52 + idx * 6, ly + 22); ctx.lineTo(75, ly + 48);
+                });
+                ctx.stroke();
+
+                // بازتاب نوری شیشه‌ای روی سطح کهربا
+                ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+                ctx.lineWidth = 6;
+                ctx.beginPath();
+                ctx.ellipse(-48, -60, 12, 85, -0.15, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+
+                return c.toDataURL('image/jpeg', 0.92);
+            })();
+
+            // ۳) عکس واقعی تریلوبیت‌ها روی سنگ رسوبی (Trilobites)
+            REAL_PHOTOS.trilobite = (() => {
+                const c = document.createElement('canvas');
+                c.width = 800; c.height = 500;
+                const ctx = c.getContext('2d');
+
+                // تخته‌سنگ رسوبی کرم-قهوه‌ای
+                ctx.fillStyle = '#9c8362';
+                ctx.fillRect(0, 0, 800, 500);
+                for (let i = 0; i < 9000; i++) {
+                    ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,245,220,0.09)' : 'rgba(35,22,10,0.12)';
+                    ctx.fillRect(Math.random() * 800, Math.random() * 500, Math.random() * 4 + 1, Math.random() * 3 + 1);
+                }
+
+                function drawTrilobite2D(x, y, sc, rot) {
+                    ctx.save();
+                    ctx.translate(x, y);
+                    ctx.rotate(rot);
+                    ctx.scale(sc, sc);
+
+                    // سایه فرورفته سنگ
+                    ctx.fillStyle = 'rgba(28, 16, 6, 0.55)';
+                    ctx.beginPath();
+                    ctx.ellipse(6, 10, 86, 118, 0, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // سپر سر (Cephalon)
+                    const hGrad = ctx.createLinearGradient(-70, -90, 70, -30);
+                    hGrad.addColorStop(0, '#c29b6c');
+                    hGrad.addColorStop(0.5, '#7a542e');
+                    hGrad.addColorStop(1, '#4a2f15');
+                    ctx.fillStyle = hGrad;
+                    ctx.beginPath();
+                    ctx.arc(0, -45, 76, Math.PI, 0);
+                    ctx.lineTo(76, -28);
+                    ctx.quadraticCurveTo(0, -48, -76, -28);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    // ۱۱ بند سینه سه‌لوبی (Axial + Pleural lobes)
+                    for (let i = 0; i < 11; i++) {
+                        const yy = -26 + i * 13;
+                        const w = 72 - i * 3.4;
+                        ctx.fillStyle = i % 2 === 0 ? '#966d42' : '#734f29';
+                        ctx.beginPath();
+                        ctx.roundRect(-w, yy, w * 2, 10, 5);
+                        ctx.fill();
+
+                        // لوب میانی برجسته
+                        ctx.fillStyle = '#cfa778';
+                        ctx.beginPath();
+                        ctx.roundRect(-w * 0.34, yy - 1, w * 0.68, 11, 5);
+                        ctx.fill();
+                    }
+                    ctx.restore();
+                }
+
+                drawTrilobite2D(250, 245, 1.15, -0.25);
+                drawTrilobite2D(545, 255, 1.05, 0.22);
+                return c.toDataURL('image/jpeg', 0.92);
+            })();
+
+            // ۴) عکس واقعی ردپای دایناسور روی سنگ‌آهک (Dinosaur Footprint)
+            REAL_PHOTOS.footprint = (() => {
+                const c = document.createElement('canvas');
+                c.width = 800; c.height = 500;
+                const ctx = c.getContext('2d');
+
+                // سنگ‌آهک خاکستری-سفید فرسوده
+                ctx.fillStyle = '#9ca3af';
+                ctx.fillRect(0, 0, 800, 500);
+                for (let i = 0; i < 11000; i++) {
+                    const v = 90 + Math.floor(Math.random() * 110);
+                    ctx.fillStyle = `rgba(${v},${v},${v},0.22)`;
+                    ctx.fillRect(Math.random() * 800, Math.random() * 500, Math.random() * 5 + 1, Math.random() * 4 + 1);
+                }
+
+                // ترک‌های طبیعی سنگ
+                ctx.strokeStyle = 'rgba(30,35,42,0.35)';
+                ctx.lineWidth = 2;
+                for (let k = 0; k < 14; k++) {
+                    ctx.beginPath();
+                    let x = Math.random() * 800, y = Math.random() * 500;
+                    ctx.moveTo(x, y);
+                    for (let s = 0; s < 5; s++) {
+                        x += (Math.random() - 0.5) * 140;
+                        y += (Math.random() - 0.5) * 140;
+                        ctx.lineTo(x, y);
+                    }
+                    ctx.stroke();
+                }
+
+                // ردپای سه‌انگشتی عمیق و تیره دایناسور (Theropod)
+                ctx.save();
+                ctx.translate(400, 260);
+                ctx.rotate(-0.18);
+                ctx.fillStyle = '#272c34';
+                ctx.shadowColor = 'rgba(0,0,0,0.85)';
+                ctx.shadowBlur = 18;
+                ctx.shadowOffsetX = 6;
+                ctx.shadowOffsetY = 8;
+
+                // پاشنه
+                ctx.beginPath();
+                ctx.ellipse(0, 95, 52, 42, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // سه انگشت پنجه‌دار
+                [
+                    { a: 0, len: 215, w: 34 },
+                    { a: -0.52, len: 170, w: 28 },
+                    { a: 0.52, len: 170, w: 28 }
+                ].forEach(t => {
+                    ctx.save();
+                    ctx.rotate(t.a);
+                    ctx.beginPath();
+                    ctx.moveTo(-t.w, 85);
+                    ctx.lineTo(-t.w * 0.45, -t.len + 35);
+                    ctx.lineTo(0, -t.len);
+                    ctx.lineTo(t.w * 0.45, -t.len + 35);
+                    ctx.lineTo(t.w, 85);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.restore();
+                });
+                ctx.restore();
+
+                return c.toDataURL('image/jpeg', 0.92);
+            })();
+        }
+
+        function getSpecimenPhoto(key) {
+            try {
+                const saved = localStorage.getItem('fossil_custom_photo_' + key);
+                if (saved) return { src: saved, isCustom: true };
+            } catch (e) {}
+            return { src: REAL_PHOTOS[key], isCustom: false };
+        }
+
+        /* ==========================================================================
+           ۲. داده‌های علمی، اسلایدها و آزمون ۲۰ (۸ سؤال)
+           ========================================================================== */
+        const SPECIMENS = {
+            ammonite: {
+                cat: 'سنگواره راهنما • قالب داخلی',
+                era: 'دوران مزوزوئیک',
+                title: 'سنگواره آمونیت (Ammonite)',
+                sub: 'قالب داخلی و سنگواره راهنمای دوران مزوزوئیک',
+                caption: 'نمونه واقعی سنگواره آمونیت با شیارهای مارپیچی طبیعی',
+                formation: 'پس از مرگ این جانور دریایی صدف‌دار و دفن در رسوبات نرم، بافت‌های نرم تجزیه شده و مواد معدنی درون صدف را پر کردند. پس از سنگ شدن و حل شدن صدف اصلی، قالب داخلی برجسته آن باقی مانده است.',
+                env: 'دریاهای باستانی دوران مزوزوئیک (حدود ۶۵ تا ۲۵۰ میلیون سال پیش) — سنگ‌های رسوبی آهکی.',
+                exam: 'آمونیت یک «سنگواره راهنما» است؛ یعنی در محدوده زمانی کوتاه و گستره جغرافیایی وسیع زندگی می‌کرده و برای تعیین سن نسبی لایه‌ها به کار می‌رود.'
+            },
+            amber: {
+                cat: 'سنگواره کامل (بدون تغییر)',
+                era: 'دوران سنوزوئیک',
+                title: 'حشره در کهربا (Insect in Amber)',
+                sub: 'سنگواره کامل حفظ‌شده در صمغ درختان باستانی',
+                caption: 'نمونه واقعی حشره باستانی حفظ‌شده در کهربای طلایی شفاف',
+                formation: 'صمغ چسبناک درختان باستانی روی حشره ریخته و با عایق‌بندی کامل، مانع رسیدن اکسیژن و باکتری‌های تجزیه‌کننده شده است. طی میلیون‌ها سال صمغ به کهربا تبدیل شده و کل بدن جاندار سالم مانده است.',
+                env: 'جنگل‌های انبوه صمغ‌دار باستانی — حفظ کامل بخش‌های نرم و سخت.',
+                exam: 'کهربا، یخچال‌های طبیعی (ماموت) و قیر طبیعی تنها روش‌هایی هستند که «کل بدن جاندار» را بدون تغییر حفظ می‌کنند.'
+            },
+            trilobite: {
+                cat: 'سنگواره راهنما • قالب خارجی',
+                era: 'دوران پالئوزوئیک',
+                title: 'سنگواره تریلوبیت (Trilobite)',
+                sub: 'قالب خارجی و سنگواره راهنمای دوران پالئوزوئیک',
+                caption: 'نمونه واقعی سنگواره‌های تریلوبیت در تخته‌سنگ رسوبی',
+                formation: 'اسکلت خارجی سه‌بخشی و سخت تریلوبیت پس از مرگ در بستر دریاهای باستانی زیر رسوبات ریزدانه مدفون شده و اثر دقیق بندبند بدن آن روی سنگ رسوبی حفظ شده است.',
+                env: 'دریاهای کم‌عمق دوران پالئوزوئیک (حدود ۲۵۰ تا ۵۴۰ میلیون سال پیش).',
+                exam: 'تریلوبیت معروف‌ترین سنگواره راهنمای دوران «پالئوزوئیک» است. وجود آن نشان می‌دهد آن لایه بسیار قدیمی است و منطقه زمانی کف دریا بوده است.'
+            },
+            footprint: {
+                cat: 'سنگواره اثری (Trace Fossil)',
+                era: 'دوران مزوزوئیک',
+                title: 'ردپای دایناسور (Dinosaur Track)',
+                sub: 'سنگواره اثری حک‌شده روی سنگ‌آهک خاکستری',
+                caption: 'نمونه واقعی ردپای سه‌انگشتی دایناسور روی سنگ‌آهک',
+                formation: 'دایناسور روی گل‌ولای نرم ساحل راه رفته و جای پای عمیق آن پیش از فرسایش خشک شده و زیر لایه جدیدی از رسوبات پوشیده و به سنگ تبدیل شده است.',
+                env: 'سواحل گِلی و دشت‌های مرطوب دوران مزوزوئیک.',
+                exam: 'سنگواره ردپا نوعی «اثر زیستی» است که به زمین‌شناسان اطلاعاتی درباره نوع حرکت (دوپا یا چهارپا)، سرعت، وزن و زندگی گله‌ای جاندار می‌دهد.'
+            }
+        };
+
+        const STRATA_INFO = {
+            cenozoic: { title: 'لایه ۱ (بالایی): دوران سنوزوئیک', text: 'طبق «قانون روی‌هم‌افتادگی»، در لایه‌های رسوبی دست‌نخورده بالاترین لایه از همه جوان‌تر است.' },
+            mesozoic: { title: 'لایه ۲ (میانی): دوران مزوزوئیک', text: 'قدیمی‌تر از لایه ۱ و جوان‌تر از لایه ۳ است. وجود سنگواره راهنمای «آمونیت» سن آن را مشخص می‌کند.' },
+            paleozoic: { title: 'لایه ۳ (عمیق‌ترین): دوران پالئوزوئیک', text: 'قدیمی‌ترین لایه رسوبی این برش! وجود «تریلوبیت» نشان می‌دهد این منطقه صدها میلیون سال پیش کف دریا بوده است.' },
+            dyke: { title: 'رگه آذرین نفوذی (سنگ بازالت)', text: 'طبق «قانون قطع‌کنندگی»، چون این رگه هر سه لایه رسوبی را قطع کرده، از تمام آن‌ها «جوان‌تر» است و به دلیل گرمای زیاد فسیل ندارد.' },
+            fault: { title: 'خط گسل (شکستگی لایه‌ها)', text: 'گسل شکستگی در پوسته زمین است که لایه‌ها را جابه‌جا می‌کند و از لایه‌هایی که شکسته است جوان‌تر است.' }
+        };
+
+        const PRESENTER_SLIDES = [
+            {
+                title: '۱. سنگواره چیست و چگونه تشکیل می‌شود؟',
+                mode: 'sim',
+                bullets: [
+                    '<b>سنگواره (فسیل):</b> آثار و بقایای جانداران گذشته که در میان سنگ‌های رسوبی حفظ شده‌اند.',
+                    '<b>۴ شرط طلایی فسیل شدن:</b> داشتن بخش سخت، دفن سریع زیر رسوبات، نبود اکسیژن و وجود محیط رسوبی.'
+                ],
+                photos: []
+            },
+            {
+                title: '۲. انواع سنگواره‌ها در طبیعت',
+                mode: 'museum',
+                spec: 'amber',
+                bullets: [
+                    '<b>قالب داخلی و خارجی:</b> حفظ شکل درون یا سطح بیرونی صدف و اسکلت (آمونیت و تریلوبیت).',
+                    '<b>سنگواره کامل:</b> حفظ کل بدن در کهربا (صمغ)، یخچال طبیعی یا قیر طبیعی.'
+                ],
+                photos: ['ammonite', 'amber', 'trilobite', 'footprint']
+            },
+            {
+                title: '۳. سنگواره راهنما (کلید تعیین سن زمین)',
+                mode: 'museum',
+                spec: 'ammonite',
+                bullets: [
+                    '<b>ویژگی‌ها:</b> گسترش جغرافیایی وسیع + محدوده زمانی کوتاه + فراوانی زیاد و تشخیص آسان.',
+                    '<b>مثال‌های امتحانی:</b> «تریلوبیت» راهنمای پالئوزوئیک و «آمونیت» راهنمای مزوزوئیک است.'
+                ],
+                photos: ['ammonite', 'trilobite']
+            },
+            {
+                title: '۴. سنگواره اثری و شناخت رفتار جانداران',
+                mode: 'museum',
+                spec: 'footprint',
+                bullets: [
+                    '<b>ردپای دایناسور:</b> اطلاعاتی درباره دوپا یا چهارپا بودن، سرعت حرکت، وزن و زندگی گله‌ای جانداران می‌دهد.'
+                ],
+                photos: ['footprint']
+            },
+            {
+                title: '۵. تعیین سن نسبی لایه‌ها، رگه آذرین و گسل',
+                mode: 'strata',
+                bullets: [
+                    '<b>قانون روی‌هم‌افتادگی:</b> در لایه‌های رسوبی دست‌نخورده، هرچه پایین‌تر برویم لایه‌ها قدیمی‌ترند.',
+                    '<b>قانون قطع‌کنندگی:</b> رگه آذرین و گسل از تمام لایه‌هایی که قطع کرده‌اند «جوان‌تر» هستند.'
+                ],
+                photos: []
+            },
+            {
+                title: '۶. کاربرد سنگواره‌ها در زندگی انسان',
+                mode: 'museum',
+                spec: 'trilobite',
+                bullets: [
+                    '<b>کشف سوخت‌های فسیلی:</b> یافتن ذخایر نفت، گاز و زغال‌سنگ با کمک سنگواره‌های راهنما.',
+                    '<b>شناخت آب‌وهوای گذشته:</b> مرجان نشانه دریای گرم و کم‌عمق، و سرخس نشانه جنگل گرم و مرطوب است.'
+                ],
+                photos: ['trilobite', 'ammonite']
+            }
+        ];
+
+        const QUIZ_DATA = [
+            { topic: 'شرایط سنگواره‌سازی', q: 'کدام ترکیب بیشترین احتمال تشکیل سنگواره را دارد؟', opts: ['سنگ آذرین + اکسیژن زیاد + بدن نرم', 'سنگ رسوبی + دفن سریع + اکسیژن کم + بخش سخت', 'سنگ دگرگونی + دفن کند + اکسیژن زیاد', 'سنگ رسوبی + اکسیژن زیاد + بدن نرم'], ans: 1, exp: 'سنگ رسوبی، دفن سریع، محیط کم‌اکسیژن و داشتن بخش سخت چهار شرط اصلی سنگواره‌سازی هستند.' },
+            { topic: 'سنگواره کامل', q: 'چرا در «کهربا» حتی بال‌ها و بخش‌های نرم حشره کاملاً سالم می‌ماند؟', opts: ['چون کهربا نوعی سنگ آذرین است', 'چون صمغ مانع رسیدن اکسیژن و باکتری‌های تجزیه‌کننده می‌شود', 'چون حشرات اسکلت آهکی دارند', 'چون در اعماق اقیانوس تشکیل می‌شود'], ans: 1, exp: 'صمغ درختان با عایق‌بندی کامل، جلوی نفوذ اکسیژن و تجزیه‌کننده‌ها را می‌گیرد.' },
+            { topic: 'سنگواره راهنما', q: '«آمونیت» و «تریلوبیت» به ترتیب سنگواره‌های راهنمای کدام دوران‌ها هستند؟', opts: ['مزوزوئیک و پالئوزوئیک', 'سنوزوئیک و مزوزوئیک', 'پالئوزوئیک و سنوزوئیک', 'هر دو مربوط به سنوزوئیک هستند'], ans: 0, exp: 'آمونیت راهنمای دوران مزوزوئیک و تریلوبیت راهنمای دوران پالئوزوئیک است.' },
+            { topic: 'قانون قطع‌کنندگی', q: 'یک رگه آذرین سه لایه رسوبی را قطع کرده است. سن این رگه آذرین چگونه است؟', opts: ['قدیمی‌تر از هر سه لایه', 'هم‌سن لایه میانی', 'جوان‌تر از هر سه لایه رسوبی', 'قابل تشخیص نیست'], ans: 2, exp: 'طبق قانون قطع‌کنندگی، هر رگه آذرین از لایه‌هایی که قطع کرده جوان‌تر است.' },
+            { topic: 'سنگواره اثری', q: 'سنگواره «ردپای دایناسور» چه اطلاعاتی به زمین‌شناسان می‌دهد؟', opts: ['رنگ پوست دایناسور', 'نحوه راه رفتن، سرعت حرکت و وزن تقریبی جانور', 'نوع سنگ آذرین منطقه', 'میزان اکسیژن هوا'], ans: 1, exp: 'سنگواره‌های اثری اطلاعات رفتاری مثل دوپا یا چهارپا بودن و سرعت حرکت را آشکار می‌کنند.' },
+            { topic: 'آب‌وهوای گذشته', q: 'یافتن سنگواره «مرجان» در کوهستان‌های امروز چه چیزی را ثابت می‌کند؟', opts: ['این منطقه همیشه کوهستان سرد بوده است', 'این منطقه میلیون‌ها سال پیش دریای گرم و کم‌عمق بوده است', 'در این منطقه آتشفشان فعال بوده است', 'این لایه فاقد سنگ رسوبی است'], ans: 1, exp: 'مرجان‌ها فقط در دریاهای گرم و کم‌عمق زندگی می‌کنند؛ پس منطقه زمانی دریا بوده است.' },
+            { topic: 'کاربرد سنگواره‌ها', q: 'یافتن سنگواره «سرخس» در کنار لایه‌های زغال‌سنگ نشانه چه محیطی در گذشته است؟', opts: ['بیابان خشک و داغ', 'قطب یخی', 'جنگل‌های انبوه با آب‌وهوای گرم و مرطوب', 'اعماق تاریک اقیانوس'], ans: 2, exp: 'سرخس‌ها در جنگل‌های انبوه گرم و مرطوب رشد می‌کنند و منشأ تشکیل زغال‌سنگ بوده‌اند.' },
+            { topic: 'قانون روی‌هم‌افتادگی', q: 'در لایه‌های رسوبی دست‌نخورده، قدیمی‌ترین لایه در کجا قرار دارد؟', opts: ['بالاترین لایه (سطح زمین)', 'لایه میانی', 'پایین‌ترین (عمیق‌ترین) لایه', 'همه لایه‌ها هم‌سن هستند'], ans: 2, exp: 'طبق قانون روی‌هم‌افتادگی، در لایه‌های دست‌نخورده هرچه پایین‌تر برویم لایه‌ها قدیمی‌ترند.' }
+        ];
+
+        /* ==========================================================================
+           ۳. بافت‌های PBR و موتور Three.js (مدل‌های دقیق و واقعی)
+           ========================================================================== */
+        function createRockTextures(baseHex, veinHex, strata = false) {
+            const size = 512;
+            const cA = document.createElement('canvas'), cB = document.createElement('canvas');
+            cA.width = cB.width = size; cA.height = cB.height = size;
+            const ctxA = cA.getContext('2d'), ctxB = cB.getContext('2d');
+
+            ctxA.fillStyle = baseHex; ctxA.fillRect(0, 0, size, size);
+            ctxB.fillStyle = '#808080'; ctxB.fillRect(0, 0, size, size);
+
+            for (let i = 0; i < 7000; i++) {
+                const x = Math.random() * size, y = Math.random() * size, r = Math.random() * 2.6 + 0.5;
+                ctxA.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.09)';
+                ctxA.fillRect(x, y, r, r);
+                const g = Math.floor(90 + Math.random() * 90);
+                ctxB.fillStyle = `rgb(${g},${g},${g})`;
+                ctxB.fillRect(x, y, r + 0.5, r + 0.5);
+            }
+            if (strata) {
+                for (let y = 0; y < size; y += 14) {
+                    const h = 4 + Math.random() * 8;
+                    ctxA.fillStyle = Math.random() > 0.5 ? veinHex : 'rgba(0,0,0,0.12)';
+                    ctxA.fillRect(0, y, size, h);
+                }
+            }
+            const map = new THREE.CanvasTexture(cA);
+            const bumpMap = new THREE.CanvasTexture(cB);
+            map.wrapS = map.wrapT = bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+            return { map, bumpMap };
+        }
+
+        function displaceOrganicSlab(geo, amp = 0.08) {
+            const pos = geo.attributes.position;
+            for (let i = 0; i < pos.count; i++) {
+                const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+                const n = Math.sin(x * 3.1) * Math.cos(z * 2.7) * amp + Math.sin(x * 7.3 + z * 5.9) * (amp * 0.4);
+                pos.setXYZ(i, x + n * 0.35, y + n * 0.65, z + n * 0.35);
+            }
+            geo.computeVertexNormals();
+            return geo;
+        }
+
+        let scene, camera, renderer, controls, raycaster, mouse;
+        let groupSim, groupMuseum, groupStrata, dustPoints;
+        let lights = {}, textures = {}, clock = new THREE.Clock();
+        let currentTab = 'museum';
+        let camTargetPos = null, camTargetLook = null;
+
+        function initThree() {
+            const container = document.getElementById('canvas-container');
+            scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2(0x070b14, 0.025);
+
+            camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 100);
+            camera.position.set(0, 2.7, 5.7);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+            renderer.domElement.id = 'three-canvas';
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.15;
+            renderer.outputEncoding = THREE.sRGBEncoding;
+            container.appendChild(renderer.domElement);
+
+            // بازتاب استودیویی PMREM
+            const pmrem = new THREE.PMREMGenerator(renderer);
+            const envScene = new THREE.Scene();
+            envScene.background = new THREE.Color(0x0d1424);
+            const e1 = new THREE.Mesh(new THREE.BoxGeometry(10, 1, 10), new THREE.MeshBasicMaterial({ color: 0xfff3d1 })); e1.position.set(0, 8, 0);
+            const e2 = new THREE.Mesh(new THREE.BoxGeometry(1, 8, 10), new THREE.MeshBasicMaterial({ color: 0xf59e0b })); e2.position.set(9, 2, 0);
+            const e3 = new THREE.Mesh(new THREE.BoxGeometry(1, 8, 10), new THREE.MeshBasicMaterial({ color: 0x38bdf8 })); e3.position.set(-9, 2, 0);
+            envScene.add(e1, e2, e3);
+            scene.environment = pmrem.fromScene(envScene).texture;
+            pmrem.dispose();
+
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.06;
+            controls.minDistance = 2.6;
+            controls.maxDistance = 16;
+            controls.maxPolarAngle = Math.PI / 2 - 0.04;
+            controls.target.set(0, 1.2, 0);
+
+            raycaster = new THREE.Raycaster();
+            mouse = new THREE.Vector2();
+
+            lights.ambient = new THREE.AmbientLight(0x94a3b8, 0.45);
+            lights.key = new THREE.DirectionalLight(0xfff6e0, 1.55);
+            lights.key.position.set(6, 10, 7);
+            lights.key.castShadow = true;
+            lights.key.shadow.mapSize.set(1024, 1024);
+            lights.rim = new THREE.DirectionalLight(0x38bdf8, 0.65);
+            lights.rim.position.set(-7, 5, -6);
+            lights.warm = new THREE.PointLight(0xf59e0b, 0.7, 18);
+            lights.warm.position.set(4, 3, -4);
+            scene.add(lights.ambient, lights.key, lights.rim, lights.warm);
+
+            textures.sandstone = createRockTextures('#a47e54', 'rgba(110,65,25,0.28)', true);
+            textures.limestone = createRockTextures('#8e9399', 'rgba(40,44,50,0.3)', false);
+            textures.ochre = createRockTextures('#c89246', 'rgba(85,48,14,0.42)', false);
+            textures.shale = createRockTextures('#4c4540', 'rgba(20,18,16,0.4)', true);
+
+            // ذرات غبار طلایی موزه
+            const dGeo = new THREE.BufferGeometry();
+            const dPos = new Float32Array(140 * 3);
+            for (let i = 0; i < 140; i++) {
+                dPos[i * 3] = (Math.random() - 0.5) * 18;
+                dPos[i * 3 + 1] = Math.random() * 9 - 1;
+                dPos[i * 3 + 2] = (Math.random() - 0.5) * 18;
+            }
+            dGeo.setAttribute('position', new THREE.BufferAttribute(dPos, 3));
+            dustPoints = new THREE.Points(dGeo, new THREE.PointsMaterial({ color: 0xfde68a, size: 0.04, transparent: true, opacity: 0.28 }));
+            scene.add(dustPoints);
+
+            groupSim = new THREE.Group();
+            groupMuseum = new THREE.Group();
+            groupStrata = new THREE.Group();
+            groupSim.visible = false;
+            groupStrata.visible = false;
+            scene.add(groupSim, groupMuseum, groupStrata);
+
+            buildSimulator3D();
+            buildMuseum3D();
+            buildStrata3D();
+
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+            renderer.domElement.addEventListener('click', onCanvasClick);
+        }
+
+        // ۱) آمونیت با مارپیچ لگاریتمی واقعی (r = a * e^(b*theta)) و دنده‌های برجسته
+        function createRealisticAmmonite(scale = 1) {
+            const g = new THREE.Group();
+            const matA = new THREE.MeshStandardMaterial({ map: textures.ochre.map, bumpMap: textures.ochre.bumpMap, bumpScale: 0.06, roughness: 0.65, metalness: 0.08 });
+            const matB = new THREE.MeshStandardMaterial({ color: 0x8a5822, bumpMap: textures.ochre.bumpMap, bumpScale: 0.05, roughness: 0.78 });
+
+            const segs = 110;
+            for (let i = 0; i < segs; i++) {
+                const t = i / segs;
+                const theta = t * Math.PI * 6.0;
+                const r = 0.075 * Math.exp(0.165 * theta) * scale;
+                const tube = (0.032 + r * 0.27);
+                const ribBoost = (i % 2 === 0) ? 1.08 : 0.94;
+                const geo = new THREE.SphereGeometry(tube * ribBoost, 14, 12);
+                geo.scale(1.06, 0.86, 0.92);
+                const m = new THREE.Mesh(geo, i % 2 === 0 ? matA : matB);
+                m.position.set(Math.cos(theta) * r, Math.sin(theta) * r, 0);
+                m.castShadow = m.receiveShadow = true;
+                g.add(m);
+            }
+            return g;
+        }
+
+        // ۲) حشره باستانی دقیق با ۶ پای بندبند، شاخک خمیده و بال‌های شفاف
+        function createRealisticInsect(scale = 1) {
+            const g = new THREE.Group();
+            const bodyMat = new THREE.MeshStandardMaterial({ color: 0x241005, roughness: 0.32, metalness: 0.2 });
+            const wingMat = new THREE.MeshPhysicalMaterial({ color: 0xfef3c7, transparent: true, opacity: 0.42, roughness: 0.12, side: THREE.DoubleSide });
+
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.13 * scale, 14, 12), bodyMat);
+            head.position.set(0, 0.06 * scale, 0.48 * scale);
+            const thorax = new THREE.Mesh(new THREE.SphereGeometry(0.18 * scale, 14, 12), bodyMat);
+            thorax.scale.set(0.85, 0.85, 1.3); thorax.position.set(0, 0.04 * scale, 0.16 * scale);
+            g.add(head, thorax);
+
+            // شکم بندبند خمیده
+            for (let i = 0; i < 6; i++) {
+                const seg = new THREE.Mesh(new THREE.SphereGeometry((0.17 - i * 0.016) * scale, 12, 10), bodyMat);
+                seg.scale.set(0.85, 0.8, 1.1);
+                seg.position.set(0, (0.02 - i * 0.035) * scale, (-0.08 - i * 0.13) * scale);
+                g.add(seg);
+            }
+            // شاخک‌ها
+            for (let s of [-1, 1]) {
+                const a1 = new THREE.Mesh(new THREE.CylinderGeometry(0.01 * scale, 0.006 * scale, 0.48 * scale, 6), bodyMat);
+                a1.position.set(s * 0.14 * scale, 0.14 * scale, 0.72 * scale);
+                a1.rotation.set(1.15, 0, -s * 0.38);
+                g.add(a1);
+            }
+            // بال‌های رگبرگ‌دار
+            const wGeo = new THREE.CircleGeometry(0.42 * scale, 16);
+            wGeo.scale(0.42, 1.7, 1);
+            const wL = new THREE.Mesh(wGeo, wingMat);
+            wL.position.set(0.28 * scale, 0.18 * scale, -0.14 * scale);
+            wL.rotation.set(Math.PI / 2 - 0.16, 0.3, -0.38);
+            const wR = wL.clone();
+            wR.position.x = -0.28 * scale;
+            wR.rotation.set(Math.PI / 2 - 0.16, -0.3, 0.38);
+            g.add(wL, wR);
+
+            // ۶ پای مفصلی
+            for (let s of [-1, 1]) {
+                for (let i = 0; i < 3; i++) {
+                    const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.014 * scale, 0.011 * scale, 0.32 * scale, 6), bodyMat);
+                    upper.position.set(s * 0.2 * scale, -0.06 * scale, (0.24 - i * 0.2) * scale);
+                    upper.rotation.set((i - 1) * 0.25, 0, s * 0.9);
+                    const lower = new THREE.Mesh(new THREE.CylinderGeometry(0.01 * scale, 0.006 * scale, 0.34 * scale, 6), bodyMat);
+                    lower.position.set(s * 0.38 * scale, -0.22 * scale, (0.22 - i * 0.24) * scale);
+                    lower.rotation.set((i - 1) * 0.3, 0, s * 0.35);
+                    g.add(upper, lower);
+                }
+            }
+            return g;
+        }
+
+        // ۳) تریلوبیت واقعی با سپر هلالی، شاخک‌های جانبی (Genal Spines) و ۱۱ بند سه‌لوبی
+        function createRealisticTrilobite(scale = 1) {
+            const g = new THREE.Group();
+            const mat = new THREE.MeshStandardMaterial({ map: textures.ochre.map, bumpMap: textures.ochre.bumpMap, bumpScale: 0.04, color: 0x9c7246, roughness: 0.58, metalness: 0.12 });
+            const darkMat = new THREE.MeshStandardMaterial({ color: 0x5c3c1e, roughness: 0.72 });
+
+            // سپر سر هلالی (Cephalon)
+            const headGeo = new THREE.CylinderGeometry(0.68 * scale, 0.74 * scale, 0.16 * scale, 24, 1, false, -Math.PI / 2, Math.PI);
+            headGeo.scale(1.05, 1, 0.75);
+            const head = new THREE.Mesh(headGeo, mat);
+            head.position.set(0, 0.08 * scale, 0.65 * scale);
+            head.castShadow = true;
+            g.add(head);
+
+            // برجستگی میانی سر (Glabella)
+            const glab = new THREE.Mesh(new THREE.SphereGeometry(0.26 * scale, 14, 10), mat);
+            glab.scale.set(0.85, 0.65, 1.45);
+            glab.position.set(0, 0.16 * scale, 0.78 * scale);
+            g.add(glab);
+
+            // خارهای جانبی سر (Genal Spines)
+            for (let s of [-1, 1]) {
+                const spine = new THREE.Mesh(new THREE.ConeGeometry(0.08 * scale, 0.45 * scale, 8), mat);
+                spine.rotation.x = -Math.PI / 2;
+                spine.rotation.z = s * 0.15;
+                spine.position.set(s * 0.68 * scale, 0.06 * scale, 0.48 * scale);
+                g.add(spine);
+            }
+
+            // ۱۱ بند سینه سه‌لوبی (Axial + 2 Pleural lobes)
+            for (let i = 0; i < 11; i++) {
+                const z = (0.54 - i * 0.125) * scale;
+                const w = (1 - i * 0.042) * scale;
+                const axial = new THREE.Mesh(new THREE.CylinderGeometry(0.18 * w, 0.18 * w, 0.11 * scale, 12), mat);
+                axial.rotation.x = Math.PI / 2;
+                axial.position.set(0, 0.15 * scale, z);
+                axial.castShadow = true;
+                g.add(axial);
+
+                for (let s of [-1, 1]) {
+                    const pleura = new THREE.Mesh(new THREE.BoxGeometry(0.46 * w, 0.09 * scale, 0.095 * scale), i % 2 === 0 ? mat : darkMat);
+                    pleura.position.set(s * 0.36 * w, 0.09 * scale, z);
+                    pleura.rotation.z = -s * 0.26;
+                    pleura.rotation.y = -s * 0.12;
+                    pleura.castShadow = true;
+                    g.add(pleura);
+                }
+            }
+
+            // دم (Pygidium)
+            const tail = new THREE.Mesh(new THREE.SphereGeometry(0.32 * scale, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat);
+            tail.scale.set(1.15, 0.45, 0.9);
+            tail.position.set(0, 0.02 * scale, -0.88 * scale);
+            g.add(tail);
+
+            return g;
+        }
+
+        /* ==========================================================================
+           ۴. ساخت صحنه‌های سه‌بعدی: شبیه‌ساز، موزه و لایه‌های زمین
+           ========================================================================== */
+        const simState = { sedSpeed: 85, oxygen: 15, rock: 'sedimentary', body: 'hard', t: 0, playing: false };
+        const simObj = {};
+
+        function buildSimulator3D() {
+            const baseGeo = displaceOrganicSlab(new THREE.BoxGeometry(5.2, 1.3, 3.8, 16, 4, 12), 0.06);
+            simObj.base = new THREE.Mesh(baseGeo, new THREE.MeshStandardMaterial({ map: textures.sandstone.map, bumpMap: textures.sandstone.bumpMap, bumpScale: 0.08, roughness: 0.9 }));
+            simObj.base.position.y = -0.65;
+            simObj.base.receiveShadow = simObj.base.castShadow = true;
+            groupSim.add(simObj.base);
+
+            simObj.lava = new THREE.Mesh(new THREE.BoxGeometry(5.25, 0.35, 3.85), new THREE.MeshStandardMaterial({ color: 0x220800, emissive: 0xff4500, emissiveIntensity: 1.6, transparent: true, opacity: 0 }));
+            simObj.lava.position.y = 0.02;
+            groupSim.add(simObj.lava);
+
+            simObj.sed1 = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.9, 3.8), new THREE.MeshStandardMaterial({ map: textures.sandstone.map, color: 0xc2935b, roughness: 0.92, transparent: true, opacity: 0 }));
+            simObj.sed1.position.y = 3.0;
+            groupSim.add(simObj.sed1);
+
+            simObj.sed2 = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.8, 3.8), new THREE.MeshStandardMaterial({ map: textures.shale.map, color: 0x7c6f64, roughness: 0.95, transparent: true, opacity: 0 }));
+            simObj.sed2.position.y = 4.0;
+            groupSim.add(simObj.sed2);
+
+            simObj.orgHolder = new THREE.Group();
+            simObj.orgHolder.position.y = 0.45;
+            simObj.hardOrg = createRealisticAmmonite(0.55);
+            simObj.hardOrg.rotation.x = -Math.PI / 2;
+            simObj.softOrg = new THREE.Mesh(new THREE.SphereGeometry(0.62, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.6), new THREE.MeshPhysicalMaterial({ color: 0xf472b6, transparent: true, opacity: 0.65, roughness: 0.1 }));
+            simObj.softOrg.visible = false;
+            simObj.orgHolder.add(simObj.hardOrg, simObj.softOrg);
+            groupSim.add(simObj.orgHolder);
+
+            const pGeo = new THREE.BufferGeometry();
+            const pPos = new Float32Array(80 * 3);
+            for (let i = 0; i < 80; i++) {
+                pPos[i * 3] = (Math.random() - 0.5) * 4.6;
+                pPos[i * 3 + 1] = Math.random() * 3.5;
+                pPos[i * 3 + 2] = (Math.random() - 0.5) * 3.2;
+            }
+            pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+            simObj.particles = new THREE.Points(pGeo, new THREE.PointsMaterial({ color: 0x7dd3fc, size: 0.085, transparent: true, opacity: 0.35 }));
+            groupSim.add(simObj.particles);
+
+            updateSimTelemetry();
+        }
+
+        function evalSim() {
+            if (simState.rock === 'igneous') return { chance: 0, title: 'نابودی کامل در گدازه (سنگ آذرین)', desc: 'دمای بسیار بالای ماگما تمام بافت‌های جاندار را ذوب می‌کند؛ در سنگ آذرین فسیل تشکیل نمی‌شود.' };
+            if (simState.rock === 'metamorphic') return { chance: 10, title: 'تخریب در اثر فشار و دمای دگرگونی', desc: 'فشار و گرمای شدید سنگ‌های دگرگونی ساختار سنگواره را متلاشی می‌کند.' };
+            if (simState.body === 'soft') return { chance: 12, title: 'تجزیه سریع (فاقد بخش سخت)', desc: 'جانداران نرم‌تن بدون صدف یا استخوان به سرعت توسط باکتری‌ها تجزیه می‌شوند.' };
+            let c = Math.round(35 + (simState.sedSpeed / 100) * 35 + ((100 - simState.oxygen) / 100) * 30);
+            c = Math.max(5, Math.min(99, c));
+            if (c >= 65) return { chance: c, title: 'تشکیل موفق سنگواره در سنگ رسوبی 🏆', desc: 'دفن سریع زیر رسوبات و اکسیژن کم باعث جانشینی کانی‌ها و تشکیل سنگواره سالم شد.' };
+            return { chance: c, title: 'تجزیه پیش از سنگ‌شدگی', desc: 'سرعت کم رسوب‌گذاری یا اکسیژن زیاد باعث تجزیه جاندار پیش از دفن کامل شد.' };
+        }
+
+        function updateSimTelemetry() {
+            const r = evalSim();
+            document.getElementById('simChanceNum').textContent = r.chance + '%';
+            document.getElementById('simChanceBar').style.width = r.chance + '%';
+            document.getElementById('simResultTitle').textContent = r.title;
+            document.getElementById('simResultDesc').textContent = r.desc;
+            simObj.hardOrg.visible = (simState.body === 'hard');
+            simObj.softOrg.visible = (simState.body === 'soft');
+            if (simObj.particles) {
+                simObj.particles.material.color.setHex(simState.rock === 'igneous' ? 0xff5500 : 0x7dd3fc);
+                simObj.particles.material.opacity = simState.rock === 'igneous' ? 0.85 : (0.12 + (simState.oxygen / 100) * 0.65);
+            }
+        }
+
+        function applySimTime(t) {
+            simState.t = t;
+            document.getElementById('simScrubber').value = t * 100;
+            document.getElementById('simYearVal').textContent = Math.round(t * 50);
+            const r = evalSim();
+            const st = document.getElementById('simStageLabel');
+
+            simObj.lava.material.opacity = 0;
+            simObj.sed1.material.opacity = 0;
+            simObj.sed2.material.opacity = 0;
+            simObj.orgHolder.visible = true;
+            simObj.orgHolder.scale.setScalar(1);
+
+            if (t < 0.25) {
+                st.textContent = 'مرحله ۱: مرگ جاندار در بستر دریا';
+                simObj.orgHolder.position.y = 1.0 - (t / 0.25) * 0.62;
+            } else if (t < 0.6) {
+                const k = (t - 0.25) / 0.35;
+                simObj.orgHolder.position.y = 0.38;
+                if (simState.rock === 'igneous') {
+                    st.textContent = 'مرحله ۲: فوران ماگما و ذوب شدن!';
+                    simObj.lava.material.opacity = 0.3 + k * 0.7;
+                    simObj.orgHolder.scale.setScalar(Math.max(0.01, 1 - k));
+                } else {
+                    st.textContent = 'مرحله ۲: دفن زیر لایه‌های رسوبی';
+                    simObj.sed1.material.opacity = k * 0.7;
+                    simObj.sed1.position.y = 2.6 - k * 2.15;
+                }
+            } else if (t < 0.85) {
+                const k = (t - 0.6) / 0.25;
+                simObj.orgHolder.position.y = 0.38;
+                if (simState.rock === 'igneous') {
+                    simObj.lava.material.opacity = 0.9;
+                    simObj.orgHolder.visible = false;
+                } else {
+                    st.textContent = 'مرحله ۳: فشار لایه‌ها و کانی‌شدن';
+                    simObj.sed1.position.y = 0.45; simObj.sed1.material.opacity = 0.68;
+                    simObj.sed2.position.y = 3.0 - k * 1.75; simObj.sed2.material.opacity = k * 0.6;
+                    if (r.chance < 50) simObj.orgHolder.scale.setScalar(Math.max(0.02, 1 - k * 0.95));
+                }
+            } else {
+                const k = (t - 0.85) / 0.15;
+                simObj.orgHolder.position.y = 0.38;
+                if (r.chance >= 55) {
+                    st.textContent = 'مرحله ۴: فرسایش و نمایان شدن سنگواره!';
+                    simObj.sed1.position.y = 0.45; simObj.sed1.material.opacity = 0.68 - k * 0.5;
+                    simObj.sed2.position.y = 1.25; simObj.sed2.material.opacity = 0.6 - k * 0.55;
+                } else {
+                    st.textContent = 'نتیجه: هیچ سنگواره‌ای تشکیل نشد!';
+                    simObj.orgHolder.visible = false;
+                }
+            }
+        }
+
+        // موزه سه‌بعدی
+        const musState = { spec: 'ammonite', autoRotate: true, xray: false };
+        let musTurntable, musModels = {};
+
+        function buildMuseum3D() {
+            musTurntable = new THREE.Group();
+            groupMuseum.add(musTurntable);
+
+            const ped = new THREE.Mesh(new THREE.CylinderGeometry(2.45, 2.75, 0.34, 48), new THREE.MeshStandardMaterial({ color: 0x131b2c, roughness: 0.35, metalness: 0.65 }));
+            ped.position.y = -0.22; ped.receiveShadow = true;
+            groupMuseum.add(ped);
+
+            const ring = new THREE.Mesh(new THREE.TorusGeometry(2.48, 0.024, 12, 64), new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.72 }));
+            ring.rotation.x = Math.PI / 2; ring.position.y = -0.05;
+            groupMuseum.add(ring);
+
+            // ۱) آمونیت
+            const ammG = new THREE.Group();
+            const amm = createRealisticAmmonite(1.0);
+            amm.position.set(0, 1.5, 0);
+            ammG.add(amm);
+            musModels.ammonite = ammG;
+
+            // ۲) حشره در کهربای شفاف با حباب‌های هوا
+            const ambG = new THREE.Group();
+            const bug = createRealisticInsect(1.08);
+            bug.rotation.set(0.22, 0.45, 0.1);
+            ambG.add(bug);
+            const ambGeo = new THREE.SphereGeometry(1.12, 36, 28);
+            ambGeo.scale(0.82, 1.44, 0.76);
+            const ambMat = new THREE.MeshPhysicalMaterial({
+                color: 0xf59e0b, emissive: 0x92400e, emissiveIntensity: 0.25,
+                roughness: 0.08, metalness: 0, transmission: 0.74, ior: 1.54, clearcoat: 1.0, transparent: true, opacity: 0.72
+            });
+            ambG.add(new THREE.Mesh(ambGeo, ambMat));
+            const bubMat = new THREE.MeshBasicMaterial({ color: 0xfef3c7, transparent: true, opacity: 0.5 });
+            for (let i = 0; i < 14; i++) {
+                const b = new THREE.Mesh(new THREE.SphereGeometry(0.025 + Math.random() * 0.03, 8, 8), bubMat);
+                b.position.set((Math.random() - 0.5) * 1.1, (Math.random() - 0.5) * 2.0, (Math.random() - 0.5) * 0.8);
+                ambG.add(b);
+            }
+            ambG.position.y = 1.62;
+            musModels.amber = ambG;
+
+            // ۳) تریلوبیت روی تخته‌سنگ رسوبی طبیعی
+            const triG = new THREE.Group();
+            const slabT = new THREE.Mesh(
+                displaceOrganicSlab(new THREE.BoxGeometry(3.4, 0.55, 2.7, 16, 4, 14), 0.07),
+                new THREE.MeshStandardMaterial({ map: textures.sandstone.map, bumpMap: textures.sandstone.bumpMap, bumpScale: 0.09, roughness: 0.9 })
+            );
+            slabT.position.y = 0.26; slabT.receiveShadow = slabT.castShadow = true;
+            triG.add(slabT);
+            const t1 = createRealisticTrilobite(0.95); t1.position.set(-0.45, 0.52, 0.05); t1.rotation.y = 0.2;
+            const t2 = createRealisticTrilobite(0.68); t2.position.set(0.88, 0.52, -0.35); t2.rotation.y = -0.45;
+            triG.add(t1, t2);
+            triG.rotation.x = 0.34; triG.position.y = 0.65;
+            musModels.trilobite = triG;
+
+            // ۴) ردپای دایناسور فرورفته روی سنگ‌آهک
+            const fpG = new THREE.Group();
+            const limeGeo = displaceOrganicSlab(new THREE.BoxGeometry(3.5, 0.54, 3.3, 24, 4, 24), 0.08);
+            const slabF = new THREE.Mesh(limeGeo, new THREE.MeshStandardMaterial({ map: textures.limestone.map, bumpMap: textures.limestone.bumpMap, bumpScale: 0.12, roughness: 0.92 }));
+            slabF.position.y = 0.26; slabF.receiveShadow = slabF.castShadow = true;
+            fpG.add(slabF);
+
+            const darkMat = new THREE.MeshStandardMaterial({ map: textures.limestone.map, color: 0x242830, roughness: 0.98 });
+            const heel = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.34, 0.07, 16), darkMat);
+            heel.position.set(0, 0.52, 0.55); fpG.add(heel);
+            [{ a: 0, l: 1.5, x: 0, z: -0.25 }, { a: 0.48, l: 1.18, x: 0.54, z: -0.04 }, { a: -0.48, l: 1.18, x: -0.54, z: -0.04 }].forEach(t => {
+                const toe = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.07, t.l), darkMat);
+                toe.position.set(t.x, 0.52, t.z); toe.rotation.y = t.a;
+                const claw = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.36, 6), darkMat);
+                claw.rotation.x = -Math.PI / 2; claw.rotation.y = t.a;
+                claw.position.set(t.x - Math.sin(t.a) * (t.l / 2 + 0.12), 0.53, t.z - Math.cos(t.a) * (t.l / 2 + 0.12));
+                fpG.add(toe, claw);
+            });
+            fpG.rotation.x = 0.34; fpG.position.y = 0.62;
+            musModels.footprint = fpG;
+
+            Object.keys(musModels).forEach(k => { musModels[k].visible = (k === 'ammonite'); musTurntable.add(musModels[k]); });
+        }
+
+        function selectSpecimen(key) {
+            musState.spec = key;
+            Object.keys(musModels).forEach(k => musModels[k].visible = (k === key));
+            document.querySelectorAll('.spec-btn').forEach(b => {
+                const act = b.dataset.spec === key;
+                b.classList.toggle('opt-gold', act);
+                b.classList.toggle('text-slate-300', !act);
+            });
+            const info = SPECIMENS[key];
+            document.getElementById('musCat').textContent = info.cat;
+            document.getElementById('musEra').textContent = info.era;
+            document.getElementById('musTitle').textContent = info.title;
+            document.getElementById('musSub').textContent = info.sub;
+            document.getElementById('musFormation').textContent = info.formation;
+            document.getElementById('musEnv').textContent = info.env;
+            document.getElementById('musExam').textContent = info.exam;
+            document.getElementById('musPhotoCaption').textContent = info.caption;
+
+            const photo = getSpecimenPhoto(key);
+            document.getElementById('musRealPhoto').src = photo.src;
+            document.getElementById('customPhotoBar').classList.toggle('hidden', !photo.isCustom);
+        }
+
+        // لایه‌های زمین
+        const strataObjs = {};
+        function buildStrata3D() {
+            const w = 4.6, d = 3.2;
+            const gP = new THREE.Group();
+            const mP = new THREE.Mesh(new THREE.BoxGeometry(w, 1.0, d), new THREE.MeshStandardMaterial({ map: textures.shale.map, color: 0x4c3f5c, roughness: 0.9 }));
+            mP.userData = { layerKey: 'paleozoic' }; gP.add(mP);
+            const tri = createRealisticTrilobite(0.5); tri.position.set(-1.1, 0.52, 0.45); gP.add(tri);
+            gP.position.y = -0.8; strataObjs.paleozoic = { group: gP, baseY: -0.8, offset: -1.1 }; groupStrata.add(gP);
+
+            const gM = new THREE.Group();
+            const mM = new THREE.Mesh(new THREE.BoxGeometry(w, 1.0, d), new THREE.MeshStandardMaterial({ map: textures.limestone.map, color: 0x5c728a, roughness: 0.85 }));
+            mM.userData = { layerKey: 'mesozoic' }; gM.add(mM);
+            const amm = createRealisticAmmonite(0.32); amm.rotation.x = -Math.PI / 2; amm.position.set(0.95, 0.52, 0.4); gM.add(amm);
+            gM.position.y = 0.25; strataObjs.mesozoic = { group: gM, baseY: 0.25, offset: 0 }; groupStrata.add(gM);
+
+            const gC = new THREE.Group();
+            const mC = new THREE.Mesh(new THREE.BoxGeometry(w, 0.9, d), new THREE.MeshStandardMaterial({ map: textures.sandstone.map, color: 0xb58652, roughness: 0.88 }));
+            mC.userData = { layerKey: 'cenozoic' }; gC.add(mC);
+            const grass = new THREE.Mesh(new THREE.BoxGeometry(w + 0.04, 0.14, d + 0.04), new THREE.MeshStandardMaterial({ color: 0x2f6f3e }));
+            grass.position.y = 0.48; grass.userData = { layerKey: 'cenozoic' }; gC.add(grass);
+            gC.position.y = 1.25; strataObjs.cenozoic = { group: gC, baseY: 1.25, offset: 1.1 }; groupStrata.add(gC);
+
+            const dyke = new THREE.Mesh(new THREE.BoxGeometry(0.45, 3.3, d + 0.12), new THREE.MeshStandardMaterial({ color: 0x1a1414, emissive: 0xff4500, emissiveIntensity: 0.55 }));
+            dyke.position.set(-0.25, 0.25, 0); dyke.rotation.z = -0.22; dyke.userData = { layerKey: 'dyke' }; groupStrata.add(dyke);
+
+            const fault = new THREE.Mesh(new THREE.BoxGeometry(0.08, 3.2, d + 0.16), new THREE.MeshBasicMaterial({ color: 0xf43f5e, transparent: true, opacity: 0.78 }));
+            fault.position.set(1.35, 0.25, 0); fault.rotation.z = 0.28; fault.userData = { layerKey: 'fault' }; groupStrata.add(fault);
+        }
+
+        function onCanvasClick(e) {
+            if (currentTab !== 'strata') return;
+            const rect = renderer.domElement.getBoundingClientRect();
+            mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+            mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+            raycaster.setFromCamera(mouse, camera);
+            const hits = raycaster.intersectObjects(groupStrata.children, true);
+            for (const h of hits) {
+                if (h.object.userData && h.object.userData.layerKey) {
+                    selectStrataLayer(h.object.userData.layerKey);
+                    break;
+                }
+            }
+        }
+
+        function selectStrataLayer(key) {
+            const info = STRATA_INFO[key];
+            if (!info) return;
+            document.getElementById('strataInfoTitle').textContent = info.title;
+            document.getElementById('strataInfoText').textContent = info.text;
+            document.querySelectorAll('.strata-btn').forEach(b => b.classList.toggle('opt-gold', b.dataset.layer === key));
+        }
+
+        /* ==========================================================================
+           ۵. حلقه انیمیشن، تغییر تب‌ها، ارائه کلاسی و آزمون ۲۰
+           ========================================================================== */
+        function animate() {
+            requestAnimationFrame(animate);
+            const dt = Math.min(0.05, clock.getDelta());
+            if (camTargetPos && camTargetLook) {
+                camera.position.lerp(camTargetPos, 0.08);
+                controls.target.lerp(camTargetLook, 0.08);
+                if (camera.position.distanceTo(camTargetPos) < 0.08) { camTargetPos = null; camTargetLook = null; }
+            }
+            controls.update();
+            if (dustPoints) dustPoints.rotation.y += dt * 0.025;
+
+            if (currentTab === 'sim' && simState.playing) {
+                const nt = simState.t + dt * 0.16;
+                if (nt >= 1) { applySimTime(1); simState.playing = false; document.getElementById('btnRunSim').textContent = '▶ شروع مجدد شبیه‌سازی ۵۰ میلیون ساله'; }
+                else applySimTime(nt);
+            }
+            if (currentTab === 'museum' && musState.autoRotate && musTurntable) musTurntable.rotation.y += dt * 0.36;
+
+            renderer.render(scene, camera);
+        }
+
+        function switchTab(tab) {
+            currentTab = tab;
+            groupSim.visible = (tab === 'sim');
+            groupMuseum.visible = (tab === 'museum');
+            groupStrata.visible = (tab === 'strata');
+
+            document.getElementById('sec-sim').classList.toggle('hidden', tab !== 'sim');
+            document.getElementById('sec-museum').classList.toggle('hidden', tab !== 'museum');
+            document.getElementById('sec-strata').classList.toggle('hidden', tab !== 'strata');
+            const qSec = document.getElementById('sec-quiz');
+            qSec.classList.toggle('hidden', tab !== 'quiz');
+            qSec.classList.toggle('flex', tab === 'quiz');
+
+            document.getElementById('left3DToolbar').classList.toggle('hidden', tab === 'quiz');
+
+            document.querySelectorAll('.nav-tab').forEach(b => {
+                const act = b.dataset.tab === tab;
+                b.classList.toggle('tab-active', act);
+                b.classList.toggle('text-slate-300', !act);
+            });
+
+            if (tab === 'sim') { camTargetPos = new THREE.Vector3(5.6, 4.2, 6.6); camTargetLook = new THREE.Vector3(0, 0.4, 0); }
+            else if (tab === 'museum') { camTargetPos = new THREE.Vector3(0, 2.7, 5.7); camTargetLook = new THREE.Vector3(0, 1.2, 0); }
+            else if (tab === 'strata') { camTargetPos = new THREE.Vector3(6.0, 3.6, 6.2); camTargetLook = new THREE.Vector3(0, 0.3, 0); }
+            else if (tab === 'quiz') { startQuiz(); }
+        }
+
+        // ارائه کلاسی ۶ اسلایدی
+        let presIdx = 0;
+        function renderSlide(idx) {
+            presIdx = Math.max(0, Math.min(PRESENTER_SLIDES.length - 1, idx));
+            const s = PRESENTER_SLIDES[presIdx];
+            document.getElementById('presSlideCounter').textContent = `اسلاید ${presIdx + 1} از ${PRESENTER_SLIDES.length}`;
+            document.getElementById('presTitle').textContent = s.title;
+            document.getElementById('presBullets').innerHTML = s.bullets.map(b => `<div class="flex gap-2"><span class="text-amber-400">◆</span><span>${b}</span></div>`).join('');
+
+            const pWrap = document.getElementById('presPhotos');
+            pWrap.innerHTML = '';
+            s.photos.forEach(k => {
+                const ph = getSpecimenPhoto(k);
+                const img = document.createElement('img');
+                img.src = ph.src;
+                img.className = 'w-20 h-14 sm:w-24 sm:h-16 object-cover rounded-xl border border-amber-400/40 cursor-zoom-in hover:scale-105 transition';
+                img.onclick = () => openLightbox(ph.src, SPECIMENS[k].caption);
+                pWrap.appendChild(img);
+            });
+
+            const dots = document.getElementById('presDots');
+            dots.innerHTML = PRESENTER_SLIDES.map((_, i) => `<span class="w-2.5 h-2.5 rounded-full ${i === presIdx ? 'bg-amber-400 scale-125' : 'bg-slate-600'} transition"></span>`).join('');
+
+            switchTab(s.mode);
+            if (s.spec) selectSpecimen(s.spec);
+            if (s.mode === 'sim') applySimTime(0.95);
+        }
+
+        function openLightbox(src, caption) {
+            document.getElementById('lightboxImg').src = src;
+            document.getElementById('lightboxCaption').textContent = caption;
+            const m = document.getElementById('lightboxModal');
+            m.classList.remove('hidden'); m.classList.add('flex');
+        }
+
+        // آزمون ۲۰
+        let qIdx = 0, qScore = 0;
+        function startQuiz() {
+            qIdx = 0; qScore = 0;
+            document.getElementById('quizBody').classList.remove('hidden');
+            document.getElementById('quizResult').classList.add('hidden');
+            renderQuiz();
+        }
+        function renderQuiz() {
+            const q = QUIZ_DATA[qIdx];
+            document.getElementById('quizProgText').textContent = `سؤال ${qIdx + 1} از ${QUIZ_DATA.length}`;
+            document.getElementById('quizTopicTag').textContent = q.topic;
+            document.getElementById('quizScoreText').textContent = `امتیاز: ${qScore} از ${QUIZ_DATA.length}`;
+            document.getElementById('quizProgBar').style.width = `${((qIdx + 1) / QUIZ_DATA.length) * 100}%`;
+            document.getElementById('quizQText').textContent = q.q;
+            document.getElementById('quizFb').classList.add('hidden');
+            document.getElementById('btnQuizNext').classList.add('hidden');
+
+            const opts = document.getElementById('quizOpts');
+            opts.innerHTML = '';
+            q.opts.forEach((txt, i) => {
+                const btn = document.createElement('button');
+                btn.className = 'w-full text-right p-3 rounded-2xl glass-btn text-xs sm:text-sm font-semibold text-slate-100';
+                btn.textContent = txt;
+                btn.onclick = () => {
+                    opts.querySelectorAll('button').forEach(b => b.disabled = true);
+                    const fb = document.getElementById('quizFb');
+                    fb.classList.remove('hidden');
+                    if (i === q.ans) {
+                        qScore++;
+                        btn.classList.add('!bg-emerald-500/30', '!border-emerald-400');
+                        fb.className = 'mt-4 p-3.5 rounded-2xl text-xs sm:text-sm font-semibold bg-emerald-500/20 text-emerald-200 border border-emerald-400/35';
+                        fb.textContent = '✅ آفرین! ' + q.exp;
+                    } else {
+                        btn.classList.add('!bg-rose-500/30', '!border-rose-400');
+                        opts.children[q.ans].classList.add('!bg-emerald-500/25', '!border-emerald-400');
+                        fb.className = 'mt-4 p-3.5 rounded-2xl text-xs sm:text-sm font-semibold bg-rose-500/20 text-rose-200 border border-rose-400/35';
+                        fb.textContent = '❌ نکته علمی: ' + q.exp;
+                    }
+                    document.getElementById('quizScoreText').textContent = `امتیاز: ${qScore} از ${QUIZ_DATA.length}`;
+                    const nb = document.getElementById('btnQuizNext');
+                    nb.textContent = qIdx === QUIZ_DATA.length - 1 ? 'مشاهده کارنامه نمره ۲۰ 🏆' : 'سؤال بعدی ←';
+                    nb.classList.remove('hidden');
+                };
+                opts.appendChild(btn);
+            });
+        }
+
+        function fireConfetti() {
+            const c = document.getElementById('confetti-canvas'), ctx = c.getContext('2d');
+            c.width = window.innerWidth; c.height = window.innerHeight;
+            const ps = Array.from({ length: 100 }, () => ({ x: Math.random() * c.width, y: -20 - Math.random() * 200, vy: 3 + Math.random() * 4, vx: (Math.random() - 0.5) * 3, s: 7, col: ['#fbbf24', '#34d399', '#38bdf8', '#f472b6'][Math.floor(Math.random() * 4)] }));
+            let f = 0;
+            (function step() {
+                ctx.clearRect(0, 0, c.width, c.height);
+                ps.forEach(p => { p.x += p.vx; p.y += p.vy; ctx.fillStyle = p.col; ctx.fillRect(p.x, p.y, p.s, p.s * 0.6); });
+                if (++f < 130) requestAnimationFrame(step); else ctx.clearRect(0, 0, c.width, c.height);
+            })();
+        }
+
+        /* ==========================================================================
+           ۶. اتصال تمام رویدادها
+           ========================================================================== */
+        function bindEvents() {
+            document.querySelectorAll('.nav-tab').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+
+            // جمع کردن و باز کردن پنل سمت راست
+            const toggleBtn = document.getElementById('btnToggleRightPanel');
+            document.querySelectorAll('.collapse-panel-btn').forEach(b => {
+                b.onclick = () => {
+                    document.querySelectorAll('.right-panel').forEach(p => p.classList.add('right-panel-collapsed'));
+                    toggleBtn.classList.remove('hidden'); toggleBtn.classList.add('flex');
+                };
+            });
+            toggleBtn.onclick = () => {
+                document.querySelectorAll('.right-panel').forEach(p => p.classList.remove('right-panel-collapsed'));
+                toggleBtn.classList.add('hidden'); toggleBtn.classList.remove('flex');
+            };
+
+            // نوار ابزار چپ
+            document.querySelectorAll('.light-btn').forEach(b => {
+                b.onclick = () => {
+                    document.querySelectorAll('.light-btn').forEach(x => { x.classList.toggle('opt-gold', x === b); x.classList.toggle('text-slate-300', x !== b); });
+                    const p = b.dataset.light;
+                    if (p === 'museum') { lights.key.color.setHex(0xfff6e0); lights.key.intensity = 1.55; lights.key.position.set(6, 10, 7); }
+                    else if (p === 'sun') { lights.key.color.setHex(0xffd28a); lights.key.intensity = 2.0; lights.key.position.set(10, 3.5, 4); }
+                    else { lights.key.color.setHex(0xe0f2fe); lights.key.intensity = 1.75; lights.key.position.set(0, 12, 6); }
+                };
+            });
+            document.getElementById('btnAutoRotate').onclick = e => { musState.autoRotate = !musState.autoRotate; e.currentTarget.classList.toggle('opt-cyan', musState.autoRotate); };
+            document.getElementById('btnLaserScan').onclick = e => {
+                musState.xray = !musState.xray; e.currentTarget.classList.toggle('opt-cyan', musState.xray);
+                Object.values(musModels).forEach(m => m.traverse(ch => { if (ch.isMesh && ch.material) ch.material.wireframe = musState.xray; }));
+            };
+            document.getElementById('btnResetCam').onclick = () => switchTab(currentTab);
+
+            // شبیه‌ساز
+            document.getElementById('rngSedSpeed').oninput = e => { simState.sedSpeed = +e.target.value; document.getElementById('lblSedSpeed').textContent = simState.sedSpeed + '%'; updateSimTelemetry(); };
+            document.getElementById('rngOxygen').oninput = e => { simState.oxygen = +e.target.value; document.getElementById('lblOxygen').textContent = simState.oxygen + '%'; updateSimTelemetry(); };
+            document.querySelectorAll('.sim-rock-btn').forEach(b => b.onclick = () => {
+                simState.rock = b.dataset.rock;
+                document.querySelectorAll('.sim-rock-btn').forEach(x => { x.classList.toggle('opt-cyan', x === b); x.classList.toggle('text-slate-300', x !== b); });
+                updateSimTelemetry(); applySimTime(simState.t);
+            });
+            document.querySelectorAll('.sim-body-btn').forEach(b => b.onclick = () => {
+                simState.body = b.dataset.body;
+                document.querySelectorAll('.sim-body-btn').forEach(x => { x.classList.toggle('opt-gold', x === b); x.classList.toggle('text-slate-300', x !== b); });
+                updateSimTelemetry(); applySimTime(simState.t);
+            });
+            document.getElementById('btnRunSim').onclick = () => {
+                if (simState.t >= 0.99) applySimTime(0);
+                simState.playing = !simState.playing;
+                document.getElementById('btnRunSim').textContent = simState.playing ? '⏸ توقف موقت' : '▶ ادامه شبیه‌سازی ۵۰ میلیون ساله';
+            };
+            document.getElementById('simScrubber').oninput = e => { simState.playing = false; applySimTime(+e.target.value / 100); };
+
+            // موزه + گالری
+            document.querySelectorAll('.spec-btn').forEach(b => b.onclick = () => selectSpecimen(b.dataset.spec));
+            document.getElementById('musPhotoWrap').onclick = () => openLightbox(getSpecimenPhoto(musState.spec).src, SPECIMENS[musState.spec].caption);
+            document.getElementById('btnUploadGallery').onclick = () => document.getElementById('galleryFileInput').click();
+            document.getElementById('galleryFileInput').onchange = e => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = ev => {
+                    try { localStorage.setItem('fossil_custom_photo_' + musState.spec, ev.target.result); } catch (err) {}
+                    selectSpecimen(musState.spec);
+                };
+                reader.readAsDataURL(file);
+                e.target.value = '';
+            };
+            document.getElementById('btnResetPhoto').onclick = () => {
+                try { localStorage.removeItem('fossil_custom_photo_' + musState.spec); } catch (err) {}
+                selectSpecimen(musState.spec);
+            };
+
+            // لایه‌های زمین و چالش ترتیب
+            document.getElementById('rngExplode').oninput = e => {
+                const v = +e.target.value; document.getElementById('lblExplode').textContent = v + '%';
+                ['paleozoic', 'mesozoic', 'cenozoic'].forEach(k => strataObjs[k].group.position.y = strataObjs[k].baseY + strataObjs[k].offset * (v / 100));
+            };
+            document.querySelectorAll('.strata-btn').forEach(b => b.onclick = () => selectStrataLayer(b.dataset.layer));
+
+            let pickedOrder = [];
+            const labelsMap = { paleo: 'پالئوزوئیک', meso: 'مزوزوئیک', ceno: 'سنوزوئیک', dyke: 'رگه آذرین' };
+            document.querySelectorAll('.order-ev-btn').forEach(b => b.onclick = () => {
+                if (pickedOrder.includes(b.dataset.ev)) return;
+                pickedOrder.push(b.dataset.ev);
+                b.classList.add('opacity-40');
+                const resEl = document.getElementById('orderResult');
+                if (pickedOrder.length < 4) {
+                    resEl.textContent = pickedOrder.map(k => labelsMap[k]).join(' ← ');
+                } else {
+                    const ok = pickedOrder.join(',') === 'paleo,meso,ceno,dyke';
+                    resEl.innerHTML = ok
+                        ? '<span class="text-emerald-300 font-bold">✅ کاملاً درست! پالئوزوئیک ← مزوزوئیک ← سنوزوئیک ← رگه آذرین (جوان‌ترین)</span>'
+                        : '<span class="text-rose-300 font-bold">❌ اشتباه بود! طبق قانون روی‌هم‌افتادگی از پایین به بالا برو و رگه آذرین را آخر بگذار.</span>';
+                }
+            });
+            document.getElementById('btnResetOrder').onclick = () => {
+                pickedOrder = [];
+                document.querySelectorAll('.order-ev-btn').forEach(b => b.classList.remove('opacity-40'));
+                document.getElementById('orderResult').textContent = 'روی رویدادها به ترتیب زمانی کلیک کن...';
+            };
+
+            // آزمون ۲۰
+            document.getElementById('btnQuizNext').onclick = () => {
+                qIdx++;
+                if (qIdx < QUIZ_DATA.length) renderQuiz();
+                else {
+                    document.getElementById('quizBody').classList.add('hidden');
+                    document.getElementById('quizResult').classList.remove('hidden');
+                    const grade = Math.round((qScore / QUIZ_DATA.length) * 20);
+                    document.getElementById('quizResTitle').textContent = grade >= 18 ? `نمره ${grade} از ۲۰ • زمین‌شناس برتر! 🏆` : `نمره ${grade} از ۲۰ • آفرین! 🧭`;
+                    document.getElementById('quizResDesc').textContent = `از ۸ سؤال درس ۷ علوم نهم به ${qScore} سؤال پاسخ صحیح دادی. کاملاً آماده گرفتن نمره ۲۰ در کلاس هستی!`;
+                    if (grade >= 16) fireConfetti();
+                }
+            };
+            document.getElementById('btnQuizRetry').onclick = startQuiz;
+            document.getElementById('btnQuizBackMuseum').onclick = () => switchTab('museum');
+
+            // ارائه کلاسی، لیزر، تمام‌صفحه، Lightbox
+            document.getElementById('btnPresenterMode').onclick = () => {
+                document.body.classList.add('presenter-active');
+                document.getElementById('presenterOverlay').classList.remove('hidden');
+                document.getElementById('presenterOverlay').classList.add('flex');
+                renderSlide(0);
+            };
+            document.getElementById('btnExitPresenter').onclick = () => {
+                document.body.classList.remove('presenter-active');
+                document.getElementById('presenterOverlay').classList.add('hidden');
+                document.getElementById('presenterOverlay').classList.remove('flex');
+            };
+            document.getElementById('btnPresNext').onclick = () => renderSlide(presIdx + 1);
+            document.getElementById('btnPresPrev').onclick = () => renderSlide(presIdx - 1);
+
+            let laserOn = false;
+            const dot = document.getElementById('laser-dot');
+            const toggleLaser = () => {
+                laserOn = !laserOn;
+                document.body.classList.toggle('laser-on', laserOn);
+                dot.style.display = laserOn ? 'block' : 'none';
+                document.getElementById('btnLaserToggle').classList.toggle('opt-gold', laserOn);
+            };
+            document.getElementById('btnLaserToggle').onclick = toggleLaser;
+            document.getElementById('btnPresLaser').onclick = toggleLaser;
+            window.addEventListener('mousemove', e => { if (laserOn) { dot.style.left = e.clientX + 'px'; dot.style.top = e.clientY + 'px'; } });
+
+            document.getElementById('btnFullscreen').onclick = () => {
+                if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+                else document.exitFullscreen?.();
+            };
+
+            document.getElementById('btnCloseLightbox').onclick = () => { document.getElementById('lightboxModal').classList.add('hidden'); document.getElementById('lightboxModal').classList.remove('flex'); };
+            document.getElementById('lightboxModal').onclick = e => { if (e.target.id === 'lightboxModal') { e.currentTarget.classList.add('hidden'); e.currentTarget.classList.remove('flex'); } };
+
+            window.addEventListener('keydown', e => {
+                if (!document.body.classList.contains('presenter-active')) return;
+                if (e.key === 'Escape') document.getElementById('btnExitPresenter').click();
+                else if (e.key === 'ArrowLeft' || e.key === ' ') { e.preventDefault(); renderSlide(presIdx + 1); }
+                else if (e.key === 'ArrowRight') { e.preventDefault(); renderSlide(presIdx - 1); }
+            });
+        }
+
+        window.onload = function () {
+            generateProceduralPhotos();
+            initThree();
+            bindEvents();
+            selectSpecimen('ammonite');
+            animate();
+        };
+    </script>
+</body>
+</html>
